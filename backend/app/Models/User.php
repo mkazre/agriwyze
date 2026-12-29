@@ -15,9 +15,15 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    /** The name other farmers see. Falls back to the first name, never the full name or email. */
+    public function shownName(): string
+    {
+        return $this->community_name ?: strtok(trim($this->name), ' ') ?: 'Farmer';
+    }
+
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'is_staff' => 'boolean'];
     }
 
     public function farms()

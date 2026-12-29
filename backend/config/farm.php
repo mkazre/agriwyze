@@ -2,6 +2,8 @@
 
 return [
     'brand' => env('FARM_BRAND', 'Agriwyze'),
+    'purposes' => ['home' => 'Mostly to feed my family', 'market' => 'To sell and make a profit', 'both' => 'Both'],
+    'experience' => ['new' => 'I am new to this. Explain things to me', 'experienced' => 'I am experienced. Keep it short'],
     'tagline' => 'Farm for profit',
 
     // What each role may open. "*" means everything.

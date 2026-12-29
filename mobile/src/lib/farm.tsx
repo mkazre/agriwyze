@@ -1,10 +1,12 @@
 import * as Crypto from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import * as notify from './notify';
+import type { Reminder } from './reminders';
 import * as storage from './storage';
 
 export type Kpi = { label: string; value: number; unit: string; state: 'good' | 'warning' | 'critical' | null; hint: string | null };
-export type Cycle = { id: number; name: string; enterprise: string; kind: string; icon: string; doctor: 'plant' | 'animal'; quantity: number; hectares: number | null; started_on: string; fields: string[]; kpis: Kpi[] };
+export type Cycle = { id: number; name: string; enterprise: string; kind: string; icon: string; doctor: 'plant' | 'animal'; feeding: boolean; quantity: number; hectares: number | null; started_on: string; fields: string[]; kpis: Kpi[] };
 export type Task = { id: number; title: string; instructions: string | null; priority: string; cycle_id: number | null; due_on: string };
 export type Account = { id: number; code: string; name: string; type: string; group: string | null };
 export type FarmDevice = { id: number; name: string; profile: string; external_id: string | null; cycle_id: number | null };
@@ -13,9 +15,10 @@ export type Farm = {
   areas: string[];
   money: { cash: number; income: number; cost: number; profit: number } | null;
   accounts: Account[]; cycles: Cycle[]; tasks: Task[]; devices: FarmDevice[];
+  reminders: Reminder[]; season: { title: string; name: string; weather: string; jobs: { for: string; title: string; why: string }[] };
   alerts: { id: number; title: string; body: string | null; level: string }[];
 };
-type Action = 'record' | 'task' | 'animal_event' | 'money' | 'reading';
+type Action = 'record' | 'task' | 'reminder' | 'animal_event' | 'money' | 'reading';
 
 export const API = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 export class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
@@ -71,6 +74,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
     token = null;
     await storage.secret.clear();
     await storage.wipe();
+    await notify.clearAll();
     setFarm(null); setWaiting(0); setProblems([]); setState('out');
   }, []);
 
@@ -112,6 +116,10 @@ export function FarmProvider({ children }: { children: ReactNode }) {
     })();
   }, [refresh]);
 
+  // The phone's own alarms ring with no signal and with the app closed.
+  const reminders = farm?.reminders;
+  useEffect(() => { if (state === 'in' && reminders) void notify.schedule(reminders); }, [state, reminders]);
+
   useEffect(() => {
     if (state !== 'in') return;
     const timer = setInterval(() => void refresh(), 60000);
@@ -138,6 +146,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       await storage.queueAdd(newId(), JSON.stringify({ type, data }));
       setWaiting(n => n + 1);
       if (type === 'task') setFarm(f => f && { ...f, tasks: f.tasks.filter(t => t.id !== data.task_id) });
+      if (type === 'reminder') setFarm(f => f && { ...f, reminders: f.reminders.map(r => (r.id === data.reminder_id && r.date === data.date ? { ...r, done: true } : r)) });
       // A sync already running has read the queue, so send this item straight after it.
       void (running.current ? running.current.then(refresh) : refresh());
     },

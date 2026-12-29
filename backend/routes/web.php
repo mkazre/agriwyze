@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AdminController as Admin;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommunityController as Talk;
 use App\Http\Controllers\FinanceController as Finance;
+use App\Http\Controllers\GuideController as Guide;
 use App\Http\Controllers\ModuleController as Module;
 use App\Http\Controllers\SiteController as Site;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +12,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [Site::class, 'home']);
 Route::get('features', [Site::class, 'features']);
 Route::get('tools/{key}', [Site::class, 'tool']);
+Route::get('feeding/{type?}', [Guide::class, 'publicFeeding']);
+Route::get('seasons/{month?}', [Guide::class, 'publicSeason'])->whereNumber('month');
+Route::get('community/photo/{post}/{n}', [Talk::class, 'photo'])->whereNumber(['post', 'n'])->middleware('signed:relative')->name('community.photo');
 Route::get('p/{code}', [Site::class, 'passport'])->middleware('throttle:60,1');
 Route::post('join', [Site::class, 'lead'])->middleware('throttle:5,1');
 
@@ -32,6 +37,27 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
     Route::post('cycles/{id}/dip-plan', [Admin::class, 'dipPlan'])->whereNumber('id');
     Route::post('tasks/{id}/done', [Admin::class, 'completeTask'])->whereNumber('id')->middleware('area:production');
     Route::post('alerts/{id}/resolve', [Admin::class, 'resolveAlert'])->whereNumber('id');
+
+    Route::get('feeding/{type?}', [Guide::class, 'feeding']);
+    Route::post('feeding/{type}', [Guide::class, 'saveFeeding'])->middleware('area:production');
+    Route::get('season/{month?}', [Guide::class, 'season'])->whereNumber('month');
+    Route::post('season/{month}', [Guide::class, 'addSeasonTasks'])->whereNumber('month')->middleware('area:production');
+    Route::post('reminders/{id}/done', [Guide::class, 'tick'])->whereNumber('id')->middleware('area:production');
+
+    Route::prefix('community')->group(function () {
+        Route::get('/', [Talk::class, 'index']);
+        Route::post('/', [Talk::class, 'create'])->middleware('throttle:6,60');
+        Route::post('name', [Talk::class, 'name']);
+        Route::get('c/{slug}', [Talk::class, 'show']);
+        Route::post('c/{slug}/join', [Talk::class, 'join']);
+        Route::post('c/{slug}', [Talk::class, 'post'])->middleware('throttle:15,10');
+        Route::get('post/{id}', [Talk::class, 'read'])->whereNumber('id');
+        Route::post('post/{id}/comment', [Talk::class, 'comment'])->whereNumber('id')->middleware('throttle:30,10');
+        Route::post('post/{id}/helpful', [Talk::class, 'helpful'])->whereNumber('id');
+        Route::post('{target}/{id}/report', [Talk::class, 'report'])->whereIn('target', ['post', 'comment'])->whereNumber('id')->middleware('throttle:20,60');
+        Route::post('{target}/{id}/{action}', [Talk::class, 'moderate'])->whereIn('target', ['post', 'comment'])->whereNumber('id')->whereIn('action', ['hide', 'restore', 'ban', 'delete']);
+        Route::post('block/{id}', [Talk::class, 'block'])->whereNumber('id');
+    });
 
     Route::get('doctor', [Admin::class, 'doctor']);
     Route::post('doctor', [Admin::class, 'scan'])->middleware('throttle:12,1');

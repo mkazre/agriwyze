@@ -14,8 +14,10 @@ use App\Models\User;
 use App\Services\Advisor;
 use App\Services\CycleMetrics;
 use App\Services\FarmSetup;
+use App\Services\FeedPlan;
 use App\Services\Ledger;
 use App\Services\Reports;
+use App\Services\Season;
 use App\Services\Telemetry;
 use App\Support\CurrentFarm;
 use App\Support\Tools;
@@ -47,7 +49,7 @@ class ApiController extends Controller
     {
         $data = $request->validate(AuthController::rules());
         $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
-        $setup->create($user, ['name' => $data['farm'], 'region' => $data['region'] ?? null]);
+        $setup->create($user, ['name' => $data['farm'], 'region' => $data['region'] ?? null, 'purpose' => $data['purpose'] ?? 'both', 'experience' => $data['experience'] ?? 'new']);
 
         return response()->json($this->session($user, 'mobile'), 201);
     }
@@ -81,10 +83,12 @@ class ApiController extends Controller
                 $def = $c->definition();
                 $kpis = $metrics->for($c)['kpis'];
 
-                return $c->only('id', 'name', 'enterprise', 'quantity', 'hectares') + ['started_on' => $c->started_on->toDateString(), 'icon' => $def['icon'] ?? '', 'kind' => $def['name'] ?? '', 'doctor' => $def['doctor'] ?? 'plant', 'fields' => $def['fields'] ?? [], 'kpis' => array_values($finance ? $kpis : array_diff_key($kpis, array_flip($hide)))];
+                return $c->only('id', 'name', 'enterprise', 'quantity', 'hectares') + ['started_on' => $c->started_on->toDateString(), 'icon' => $def['icon'] ?? '', 'kind' => $def['name'] ?? '', 'doctor' => $def['doctor'] ?? 'plant', 'feeding' => FeedPlan::has($c->enterprise), 'fields' => $def['fields'] ?? [], 'kpis' => array_values($finance ? $kpis : array_diff_key($kpis, array_flip($hide)))];
             }),
             'tasks' => Models\Task::whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->take(100)->get()->map(fn ($t) => $t->only('id', 'title', 'instructions', 'priority', 'cycle_id') + ['due_on' => $t->due_on->toDateString()]),
             'alerts' => Models\Alert::whereNull('resolved_at')->latest()->take(20)->get(['id', 'title', 'body', 'level', 'created_at']),
+            'reminders' => $this->current->allows('production') ? Models\Reminder::upcoming(14)->take(200)->values() : [],
+            'season' => Season::month(today()->month, Cycle::where('status', 'active')->distinct()->pluck('enterprise')->all()),
             'devices' => Device::where('active', true)->get(['id', 'name', 'profile', 'external_id', 'cycle_id']),
         ];
     }
@@ -138,7 +142,7 @@ class ApiController extends Controller
     private function apply(string $type, string $uuid, array $input, Ledger $ledger, Telemetry $telemetry): void
     {
         $check = fn (array $rules) => validator($input, $rules)->validate();
-        $area = ['record' => 'production', 'task' => 'production', 'animal_event' => 'production', 'money' => 'finance', 'reading' => 'production'][$type] ?? null;
+        $area = ['record' => 'production', 'task' => 'production', 'reminder' => 'production', 'animal_event' => 'production', 'money' => 'finance', 'reading' => 'production'][$type] ?? null;
         if (! $area || ! $this->current->allows($area)) {
             throw ValidationException::withMessages(['type' => 'Your role cannot do this.']);
         }
@@ -150,6 +154,10 @@ class ApiController extends Controller
             case 'task':
                 $d = $check(['task_id' => ['required', CurrentFarm::owns(Models\Task::class)]]);
                 Models\Task::whereKey($d['task_id'])->whereNull('completed_at')->update(['completed_at' => now(), 'completed_by' => auth()->id()]);
+                break;
+            case 'reminder':
+                $d = $check(['reminder_id' => ['required', CurrentFarm::owns(Models\Reminder::class)], 'date' => 'required|date_format:Y-m-d']);
+                Models\Reminder::findOrFail($d['reminder_id'])->tick($d['date']);
                 break;
             case 'animal_event':
                 $d = $check(['animal_id' => ['required', CurrentFarm::owns(Models\Animal::class)], 'date' => 'required|date|before_or_equal:today', 'type' => 'required|in:weight,milk,mating,pregnancy_check,birth,dip,vaccination,body_condition,movement', 'value' => 'nullable|numeric|min:0', 'detail' => 'nullable|string|max:255']);

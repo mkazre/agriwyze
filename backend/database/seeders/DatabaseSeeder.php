@@ -101,6 +101,16 @@ class DatabaseSeeder extends Seeder
             }
         }
 
+        $plans = app(\App\Services\FeedPlan::class);
+        foreach ([$herd, $current] as $c) {
+            $input = \App\Services\FeedPlan::forCycle($c);
+            $plans->apply($c, $plans->make($c->enterprise, $input), $input);
+        }
+        Models\Community::ensureTopics();
+        $forum = app(\App\Services\Forum::class);
+        $post = $forum->post(Models\Community::where('slug', 'apples')->first(), $user, 'question', "Sample post: my young apple trees have pale leaves with green veins. What should I check first?");
+        $forum->comment($post, $user, 'Sample comment: test the soil pH before you spray anything.');
+
         $probe = Models\Device::create(['name' => 'House 1 climate (sample data)', 'profile' => 'generic_json', 'cycle_id' => $current->id]);
         Models\AlertRule::create(['device_id' => $probe->id, 'metric' => 'ammonia', 'operator' => 'gt', 'threshold' => 20, 'cooldown_minutes' => 720, 'action' => 'Open vents and remove wet litter. Keep the heat steady.']);
         for ($h = 72; $h >= 0; $h -= 3) {

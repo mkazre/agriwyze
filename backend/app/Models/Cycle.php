@@ -4,7 +4,7 @@ namespace App\Models;
 
 class Cycle extends FarmModel
 {
-    protected $casts = ['started_on' => 'date', 'expected_end_on' => 'date', 'ended_on' => 'date', 'hectares' => 'float', 'target_yield' => 'float', 'target_price' => 'float', 'passport_public' => 'boolean'];
+    protected $casts = ['started_on' => 'date', 'expected_end_on' => 'date', 'ended_on' => 'date', 'hectares' => 'float', 'target_yield' => 'float', 'target_price' => 'float', 'passport_public' => 'boolean', 'feed_plan' => 'array'];
 
     public function plot()
     {

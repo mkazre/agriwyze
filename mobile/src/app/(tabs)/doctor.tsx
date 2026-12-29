@@ -1,10 +1,9 @@
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Image, Pressable } from 'react-native';
 import { api, newId, useFarm } from '@/lib/farm';
 import { photoPart } from '@/lib/photo';
+import { pickPhotos } from '@/lib/pick';
 import type { Scan } from '@/lib/scan';
 import { Button, Card, Choice, Field, Note, Row, Screen, T, Tag } from '@/ui';
 
@@ -36,22 +35,7 @@ export default function Doctor() {
 
   const add = async (camera: boolean) => {
     setError('');
-    try {
-      const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return setError(`Allow ${camera ? 'the camera' : 'photos'} for this app in your phone settings.`);
-      const r = camera
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: MAX - photos.length, quality: 1 });
-      if (r.canceled) return;
-      const small: string[] = [];
-      for (const a of r.assets.slice(0, MAX - photos.length)) {
-        // Large enough to show lesions and mites, small enough for a weak signal.
-        const context = ImageManipulator.manipulate(a.uri);
-        if (Math.max(a.width, a.height) > 1568) context.resize(a.width >= a.height ? { width: 1568 } : { height: 1568 });
-        small.push((await (await context.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8 })).uri);
-      }
-      setPhotos(p => [...p, ...small]);
-    } catch (e) { setError(`Could not use that photo. ${(e as Error).message}`); }
+    try { const more = await pickPhotos(camera, MAX - photos.length); setPhotos(p => [...p, ...more]); } catch (e) { setError((e as Error).message); }
   };
 
   const send = async () => {

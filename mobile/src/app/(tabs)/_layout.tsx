@@ -15,6 +15,7 @@ export default function TabsLayout() {
     <Tabs screenOptions={{ headerStyle: { backgroundColor: C.deep }, headerTintColor: '#fff', tabBarActiveTintColor: C.leaf, tabBarInactiveTintColor: C.soft }}>
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('☀️') }} />
       <Tabs.Screen name="doctor" options={{ title: 'Doctor', tabBarIcon: icon('🩺'), href: can('doctor') ? undefined : null }} />
+      <Tabs.Screen name="community" options={{ title: 'Community', tabBarIcon: icon('👥') }} />
       <Tabs.Screen name="money" options={{ title: 'Money', tabBarIcon: icon('💵'), href: can('finance') ? undefined : null }} />
       <Tabs.Screen name="devices" options={{ title: 'Devices', tabBarIcon: icon('📡') }} />
     </Tabs>

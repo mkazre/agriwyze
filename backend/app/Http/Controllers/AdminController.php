@@ -41,6 +41,8 @@ class AdminController extends Controller
             'monthly' => $finance ? $reports->monthly() : null,
             'cycles' => Cycle::where('status', 'active')->latest('started_on')->take(6)->get()->map(fn ($c) => [$c, $metrics->for($c)]),
             'tasks' => Models\Task::with('cycle')->whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(7))->orderBy('due_on')->take(10)->get(),
+            'reminders' => Models\Reminder::upcoming(1),
+            'season' => \App\Services\Season::month(today()->month, Cycle::where('status', 'active')->distinct()->pluck('enterprise')->all()),
             'alerts' => Models\Alert::whereNull('resolved_at')->latest()->take(6)->get(),
             'low' => Models\Item::where('reorder_level', '>', 0)->whereColumn('on_hand', '<=', 'reorder_level')->get(),
             'expiring' => Models\Item::where('on_hand', '>', 0)->whereNotNull('expires_on')->whereDate('expires_on', '<=', today()->addDays(30))->get(),
@@ -422,7 +424,7 @@ class AdminController extends Controller
     public function saveSettings(Request $request)
     {
         $this->can('settings');
-        $this->current->farm->update($request->validate(['name' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'hectares' => 'nullable|numeric|min:0', 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180', 'books_locked_until' => 'nullable|date']));
+        $this->current->farm->update($request->validate(['name' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'hectares' => 'nullable|numeric|min:0', 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180', 'books_locked_until' => 'nullable|date', 'purpose' => ['sometimes', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['sometimes', Rule::in(array_keys(config('farm.experience')))]]));
 
         return back()->with('ok', 'Settings saved.');
     }

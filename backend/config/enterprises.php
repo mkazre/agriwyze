@@ -137,6 +137,7 @@ return ['types' => [
     'peas' => $c('Peas and fine beans', '🫛', 'Vegetables', 'ha', 60, 7000, 60, 7),
 
     // Fruits
+    'apples' => $c('Apples', '🍎', 'Fruits', 'ha', null, 20000, 400, 200),
     'avocado' => $c('Avocado', '🥑', 'Fruits', 'ha', null, 12000, 700, 500),
     'citrus' => $c('Citrus', '🍊', 'Fruits', 'ha', null, 30000, 600, 400),
     'mango' => $c('Mango', '🥭', 'Fruits', 'ha', null, 12000, 800, 500),

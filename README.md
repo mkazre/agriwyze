@@ -4,6 +4,7 @@ Farm planning, accounts, an AI Doctor and sensor readings.
 
 - `backend/` Laravel 12: public website, admin panel and the API
 - `mobile/` Expo SDK 58: phone app
+- `docs/design-brief.md` every screen, for the redesign
 - `docs/hardware-sourcing.md` devices to buy from China, prices and what is unproven
 
 ## Run it on this computer (Windows)
@@ -43,6 +44,12 @@ The worker (`php artisan queue:work`) must be running or scans stay queued.
 
 Bluetooth does not work in Expo Go. It needs a development build: https://docs.expo.dev/develop/development-builds/introduction/
 
+## Communities
+
+Each farm type has its own community, and people can start more. Three different people reporting something hides it until a moderator looks.
+Whoever starts a community moderates it. To let someone moderate every community, set `is_staff` to 1 on their row in `users`.
+Reminders ring on phones through the phone's own alarms. Each time the app opens it sets up to 60 alarms from the next 14 days.
+
 ## Checks
 
     cd backend && vendor/bin/phpunit
@@ -55,5 +62,6 @@ Bluetooth does not work in Expo Go. It needs a development build: https://docs.e
 - Keep the queue worker running under a supervisor, and set up database backups.
 - Release builds of the phone app need an `https://` API address.
 - Have an accountant check tax rates, wage deductions and invoice rules. PAYE, NSSA and ZIMRA fiscal devices are not built.
-- Have a vet and an agronomist review the Doctor's rules and the feed and target figures, which are planning defaults.
+- Have a vet, a livestock officer and an agronomist review the Doctor's rules, the feeding guides (`backend/config/feeding.php`), the farming year (`backend/config/seasons.php`) and the target figures. They are planning defaults.
+- Decide who moderates the built-in communities, and publish community rules and a privacy notice.
 - To rename it, set `FARM_BRAND` in `backend/.env`, then change the name in `mobile/app.json` and `mobile/src/app/login.tsx`.

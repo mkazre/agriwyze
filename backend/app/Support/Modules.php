@@ -56,6 +56,9 @@ class Modules
                 }]),
             'tasks' => $m('Tasks', 'production', Models\Task::class, ['due_on', 'title', 'cycle.name', 'worker.name', 'priority', 'completed_at'], [
                 ['title', 'Task', 'text', $req], ['instructions', 'Instructions', 'textarea', 'nullable|string|max:5000'], ['due_on', 'Due', 'date', 'required|date'], ['priority', 'Priority', 'select', 'required', $sel('normal', 'high', 'low')], $cycle, ['worker_id', 'Worker', 'relation', 'nullable', Models\Worker::class]], 'due_on'),
+            'reminders' => $m('Reminders', 'production', Models\Reminder::class, ['time', 'title', 'repeat', 'cycle.name', 'starts_on', 'ends_on', 'active'], [
+                ['title', 'Remind me to', 'text', $req], ['details', 'Details', 'textarea', 'nullable|string|max:3000'], ['time', 'Time', 'time', 'required|date_format:H:i'], ['repeat', 'Repeat', 'select', 'required', ['once' => 'Once', 'daily' => 'Every day', 'weekly' => 'Every week', 'monthly' => 'Every month', 'yearly' => 'Every year']],
+                ['starts_on', 'From', 'date', 'required|date'], ['ends_on', 'Until', 'date', 'nullable|date|after_or_equal:starts_on'], $cycle, ['active', 'On', 'check', 'boolean']], 'time'),
             'harvests' => $m('Harvests', 'production', Models\Harvest::class, ['date', 'cycle.name', 'quantity_kg', 'grade', 'loss_kg', 'loss_reason'], [
                 $needCycle, ['date', 'Date', 'date', 'required|date|before_or_equal:today'], ['quantity_kg', 'Saleable quantity (kg)', 'number', 'required|numeric|min:0'], ['grade', 'Grade', 'text', $opt],
                 ['loss_kg', 'Loss (kg)', 'number', 'required|numeric|min:0'], ['loss_reason', 'Reason for loss', 'select', 'nullable', $sel('pests', 'disease', 'overripe', 'damage', 'theft', 'weather', 'other')], $note], '-date'),

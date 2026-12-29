@@ -15,6 +15,9 @@ function Routes() {
         <Stack.Screen name="animal" options={{ title: 'Find an animal' }} />
         <Stack.Screen name="tools/index" options={{ title: 'Calculators' }} />
         <Stack.Screen name="tools/[key]" options={{ title: 'Calculator' }} />
+        <Stack.Screen name="feeding/[type]" options={{ title: 'Feeding plan' }} />
+        <Stack.Screen name="community/[slug]" options={{ title: 'Community' }} />
+        <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
         <Stack.Screen name="ask" options={{ title: 'Profit adviser' }} />
       </Stack.Protected>
       <Stack.Protected guard={state === 'out'}><Stack.Screen name="login" options={{ headerShown: false }} /></Stack.Protected>

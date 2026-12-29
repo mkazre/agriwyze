@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 @section('title', ($def['icon'] ?? '').' '.$cycle->name)
-@section('actions')<a class="btn gold" href="/admin/doctor?cycle={{ $cycle->id }}">Scan with Doctor</a>@if($finance)<a class="btn alt" href="/admin/finance/invoices/sale/new?cycle={{ $cycle->id }}">Record a sale</a>@endif @endsection
+@section('actions')@if(\App\Services\FeedPlan::has($cycle->enterprise))<a class="btn alt" href="/admin/feeding/{{ $cycle->enterprise }}?cycle={{ $cycle->id }}">Feeding plan</a>@endif <a class="btn gold" href="/admin/doctor?cycle={{ $cycle->id }}">Scan with Doctor</a>@if($finance)<a class="btn alt" href="/admin/finance/invoices/sale/new?cycle={{ $cycle->id }}">Record a sale</a>@endif @endsection
 @section('body')
 @php($labels = ['deaths' => 'Deaths', 'culls' => 'Culled or sold', 'feed_kg' => 'Feed (kg)', 'water_l' => 'Water (L)', 'eggs' => 'Eggs', 'eggs_broken' => 'Broken eggs', 'milk_l' => 'Milk (L)', 'avg_weight_kg' => 'Average weight (kg)', 'temp_min' => 'Lowest °C', 'temp_max' => 'Highest °C', 'rain_mm' => 'Rain (mm)'])
 <div class="stack">

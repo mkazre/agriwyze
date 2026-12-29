@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-<header class="wrap bar"><a class="brand" href="/"><i aria-hidden="true">✦</i>{{ config('farm.brand') }}</a><nav aria-label="Main"><a href="/#enterprises">What you can farm</a><a href="/#tools">Free calculators</a><a href="/features">Features</a><a class="btn" href="{{ auth()->check() ? '/admin' : '/login' }}">{{ auth()->check() ? 'Open my farm' : 'Sign in' }}</a></nav></header>
+<header class="wrap bar"><a class="brand" href="/"><i aria-hidden="true">✦</i>{{ config('farm.brand') }}</a><nav aria-label="Main"><a href="/#enterprises">What you can farm</a><a href="/feeding">Feeding guides</a><a href="/seasons">Farming year</a><a href="/#tools">Free calculators</a><a href="/features">Features</a><a class="btn" href="{{ auth()->check() ? '/admin' : '/login' }}">{{ auth()->check() ? 'Open my farm' : 'Sign in' }}</a></nav></header>
 @yield('body')
 <footer class="foot"><div class="wrap">{{ config('farm.brand') }}. {{ config('farm.tagline') }}.</div></footer>
 <script src="/js/app.js" defer></script>

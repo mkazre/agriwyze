@@ -29,6 +29,7 @@ export default function CycleScreen() {
     <Screen>
       <T big>{cycle.icon} {cycle.name}</T>
       <Kpis items={cycle.kpis} />
+      {cycle.feeding && <Button kind="alt" title="Feeding plan" onPress={() => router.push({ pathname: '/feeding/[type]', params: { type: cycle.enterprise, cycle: String(id) } })} />}
       <Card title="Today">
         {message && <Note tone={message[0]}>{message[1]}</Note>}
         {cycle.fields.map(f => <Field key={f} label={LABELS[f] ?? f} keyboardType={f.startsWith('temp') ? 'numbers-and-punctuation' : 'decimal-pad'} value={v[f] ?? ''} onChangeText={t => setV(x => ({ ...x, [f]: t }))} />)}

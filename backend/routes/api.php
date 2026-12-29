@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\ApiController as A;
+use App\Http\Controllers\CommunityController as Talk;
+use App\Http\Controllers\GuideController as Guide;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:10,1')->group(function () {
@@ -15,6 +17,18 @@ Route::middleware(['auth:sanctum', 'farm', 'throttle:240,1'])->group(function ()
     Route::get('animals/{code}', [A::class, 'animal']);
     Route::get('tools', [A::class, 'tools']);
     Route::post('tools/{key}', [A::class, 'runTool']);
+    Route::get('feeding/{type}', [Guide::class, 'apiFeeding']);
+    Route::post('feeding/{type}', [Guide::class, 'saveFeeding'])->middleware('area:production');
+    Route::get('communities', [Talk::class, 'index']);
+    Route::get('communities/{slug}', [Talk::class, 'show']);
+    Route::post('communities/{slug}/join', [Talk::class, 'join']);
+    Route::post('communities/{slug}', [Talk::class, 'post'])->middleware('throttle:15,10');
+    Route::get('posts/{id}', [Talk::class, 'read'])->whereNumber('id');
+    Route::post('posts/{id}/comment', [Talk::class, 'comment'])->whereNumber('id')->middleware('throttle:30,10');
+    Route::post('posts/{id}/helpful', [Talk::class, 'helpful'])->whereNumber('id');
+    Route::post('{target}/{id}/report', [Talk::class, 'report'])->whereIn('target', ['post', 'comment'])->whereNumber('id')->middleware('throttle:20,60');
+    Route::post('{target}/{id}/delete', [Talk::class, 'moderate'])->whereIn('target', ['post', 'comment'])->whereNumber('id')->defaults('action', 'delete');
+    Route::post('block/{id}', [Talk::class, 'block'])->whereNumber('id');
     Route::post('sync', [A::class, 'sync']);
     Route::post('devices', [A::class, 'addDevice']);
     Route::get('scans', [A::class, 'scans']);

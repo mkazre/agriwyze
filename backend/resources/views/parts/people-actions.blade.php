@@ -1,0 +1,6 @@
+<details><summary>More</summary><div class="row" style="margin-top:8px">
+@if($mine)<form method="post" action="/admin/community/{{ $target }}/{{ $id }}/delete" data-confirm="Delete this? This cannot be undone.">@csrf<button class="btn sm red">Delete</button></form>
+@else<form method="post" action="/admin/community/{{ $target }}/{{ $id }}/report" class="row">@csrf<label class="small">Report this<select name="reason">@foreach(\App\Services\Forum::REASONS as $r)<option>{{ $r }}</option>@endforeach</select></label><button class="btn sm alt">Send report</button></form>
+<form method="post" action="/admin/community/block/{{ $author }}" data-confirm="Stop seeing everything from this person?">@csrf<button class="btn sm alt">Block this person</button></form>@endif
+@if($moderator)<form method="post" action="/admin/community/{{ $target }}/{{ $id }}/hide">@csrf<button class="btn sm red">Hide</button></form><form method="post" action="/admin/community/{{ $target }}/{{ $id }}/restore">@csrf<button class="btn sm alt">Keep or restore</button></form>@unless($mine)<form method="post" action="/admin/community/{{ $target }}/{{ $id }}/ban" data-confirm="Hide this and stop this person posting here?">@csrf<button class="btn sm red">Hide and ban</button></form>@endunless @endif
+</div></details>
