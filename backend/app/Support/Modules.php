@@ -43,8 +43,8 @@ class Modules
                 ['animal_id', 'Animal', 'relation', 'required', Models\Animal::class], ['date', 'Date', 'date', 'required|date|before_or_equal:today'],
                 ['type', 'Event', 'select', 'required', $sel('weight', 'milk', 'mating', 'pregnancy_check', 'birth', 'dip', 'vaccination', 'body_condition', 'movement', 'death', 'sale')],
                 ['value', 'Value (kg, L or score)', 'number', $num], ['detail', 'Details', 'text', $opt]], '-date', ['saved' => self::animalEvent(...)]),
-            'treatments' => $m('Treatments and sprays', 'production', Models\Treatment::class, ['date', 'kind', 'product', 'cycle.name', 'animal.tag', 'withdrawal_days'], [
-                ['date', 'Date', 'date', 'required|date|before_or_equal:today'], ['kind', 'Type', 'select', 'required', $sel('medicine', 'vaccine', 'dip', 'spray')], $cycle, ['animal_id', 'Animal', 'relation', 'nullable', Models\Animal::class],
+            'treatments' => $m('Treatment history', 'production', Models\Treatment::class, ['date', 'kind', 'product', 'cycle.name', 'animal.tag', 'withdrawal_days'], [
+                ['date', 'Date', 'date', 'required|date|before_or_equal:today'], ['kind', 'Type', 'select', 'required', $sel('medicine', 'vaccine', 'dip', 'spray', 'fertiliser')], $cycle, ['animal_id', 'Animal', 'relation', 'nullable', Models\Animal::class],
                 ['product', 'Product', 'text', $req], ['active_ingredient', 'Active ingredient', 'text', $opt], ['mode_of_action_group', 'Resistance group (IRAC, FRAC, HRAC)', 'text', $opt], ['dose', 'Dose given', 'text', $opt], ['reason', 'Reason', 'text', $opt],
                 ['withdrawal_days', 'Withdrawal or pre-harvest days', 'number', 'required|integer|min:0|max:365'], ['milk_egg_withdrawal_days', 'Milk or egg withdrawal days', 'number', 'required|integer|min:0|max:365'],
                 ['administered_by', 'Given by', 'text', $opt], ['batch_number', 'Product batch number', 'text', $opt], ['item_id', 'Take it from stock', 'relation', 'nullable', Models\Item::class], ['item_quantity', 'Amount taken from stock', 'number', 'nullable|numeric|min:0']], '-date', ['saving' => function (array $d) {

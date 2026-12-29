@@ -1,0 +1,12 @@
+@php($i = $t->item) @php($late = $t->due_on->lt(today())) @php($check = $i?->mode === 'check') @php($due = $t->due_on->lte(today()))
+<li class="job"><div class="grow"><strong>{{ $t->title }}</strong> {{ help($t->title.'. '.\Illuminate\Support\Str::limit(strtok((string) $t->instructions, "\n"), 160), $t->cycle_id) }}
+<div class="small muted">@if($show ?? true){{ $t->cycle?->name }}@endif @if($i?->medicine() && ! $check){{ ($show ?? true) && $t->cycle ? '· ' : '' }}{{ $i->product ?: $i->medicine()['name'] }}@endif</div>
+@if($t->instructions)<details><summary>{{ $check ? 'What to look for' : 'How to do it' }}</summary><div class="small">@foreach(explode("\n", $t->instructions) as $line)<p>{{ $line }}</p>@endforeach @if($i)<p>{{ $i->why }}</p><p><a href="/admin/health/{{ $i->id }}">See the dose, or change it</a></p>@endif</div></details>@endif</div>
+<div class="jobdo"><span class="tag {{ $late ? 'critical' : ($t->due_on->isToday() ? 'warning' : '') }}">{{ $late ? 'Late, ' : '' }}{{ $t->due_on->isToday() ? 'Today' : $t->due_on->format('j M') }}</span>
+<form method="post" action="/admin/tasks/{{ $t->id }}/done">@csrf<input type="hidden" name="outcome" value="{{ $check ? 'clear' : 'done' }}"><button class="btn sm {{ $due ? '' : 'alt' }}">{{ icon('check', 16) }} {{ $check ? 'Looked, all fine' : 'Done' }}</button></form>
+@if($i)<details class="more"><summary>{{ $check ? 'I found something' : 'Something else' }}</summary><div class="stack">
+@if($i->uses || ! $check)<form method="post" action="/admin/tasks/{{ $t->id }}/done" class="fields">@csrf<input type="hidden" name="outcome" value="done">
+@if($i->uses)<label class="wide">What did you give?<select name="use">@foreach($i->uses as $k)<option value="{{ $k }}">{{ config("medicines.{$k}.name") }}</option>@endforeach</select></label>@endif
+<label>Product on the bottle<input name="product" placeholder="If it has another name"></label><label>Date<input type="date" name="date" max="{{ today()->toDateString() }}" value="{{ today()->toDateString() }}"></label><button class="btn sm">I treated them</button></form>@endif
+@if($check && app(\App\Support\CurrentFarm::class)->allows('doctor') && app(\App\Support\Access::class)->has('doctor'))<a class="btn sm alt" href="/admin/doctor?cycle={{ $t->cycle_id }}">{{ icon('camera', 16) }} Not sure? Ask the Doctor</a>@endif
+<form method="post" action="/admin/tasks/{{ $t->id }}/done">@csrf<input type="hidden" name="outcome" value="skipped"><button class="btn sm alt">Skip it this time</button></form></div></details>@endif</div></li>

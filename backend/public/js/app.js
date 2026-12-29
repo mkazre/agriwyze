@@ -124,3 +124,11 @@ document.addEventListener('click', e => {
   const boxes = [...all.parentElement.nextElementSibling.querySelectorAll('input[type=checkbox]')], on = boxes.some(b => !b.checked);
   boxes.forEach(b => (b.checked = on));
 });
+
+// "Expected today" under a field fills it in with one tap.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fill]');
+  if (!b) return;
+  const f = b.closest('form').elements[b.dataset.fill];
+  f.value = b.dataset.value; f.focus();
+});

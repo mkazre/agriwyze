@@ -65,10 +65,10 @@ export default function Feeding() {
         <T soft>{g.why}</T>
       </Card>)}
       <Card title="When" icon="clock">{plan.times.map(([t, w]) => <View key={t} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}><Text style={{ fontFamily: F.heavy, fontSize: 16, lineHeight: 24, width: 52, color: C.leaf, fontVariant: ['tabular-nums'] }}>{t}</Text><View style={{ flex: 1 }}><Told cycle={cycle ? Number(cycle) : undefined}>{w}</Told></View></View>)}</Card>
-      <Card title={plan.phases ? 'Feed for the whole batch' : 'Feed for 30 days'}>{Object.entries(plan.buy).filter(([, b]) => !b.grazed && b.kg > 0).map(([k, b]) => <T key={k}>{b.name}: {amount(b.kg, b.unit)}{b.bags ? `, ${b.bags} ${b.bags === 1 ? 'bag' : 'bags'} of 50 kg` : ''}, {money(b.cost)}</T>)}<T bold>About {money(plan.cost)} in all</T><T soft>Example prices. Enter your own prices on the website.</T></Card>
+      <Card title={plan.phases ? 'Feed for the whole batch' : 'Feed for 30 days'}>{Object.entries(plan.buy).filter(([, b]) => !b.grazed && b.kg > 0).map(([k, b]) => <T key={k}>{b.name}: {amount(b.kg, b.unit)}{b.bags ? `, ${b.bags} ${b.bags === 1 ? 'bag' : 'bags'} of 50 kg` : ''}, {money(b.cost)}</T>)}<T bold>About {money(plan.cost)} in all</T><T soft>Type in your own prices in the browser for an exact cost.</T></Card>
       <Card title="Safety rules" icon="alert">{plan.never.map(n => <Told key={n}>{n}</Told>)}</Card>
       {plan.mixes.map(m => <Card key={m.name} title={`Mix your own: ${m.name.toLowerCase()}`}><T soft>For 100 kg, about {m.protein}% protein</T>{Object.entries(m.parts).map(([n, kg]) => <T key={n}>{n}: {kg} kg</T>)}{plan.mix_steps.map((s, i) => <Told key={s} about={s}>{`${i + 1}. ${s}`}</Told>)}</Card>)}
-      <Card title="Spend less"><T>{plan.save}</T><T soft>Averages for planning. Ask your livestock officer or vet before a big change.</T></Card>
+      <Card title="Spend less"><T>{plan.save}</T><T soft>Change feed slowly, over a week, and watch how the animals look.</T></Card>
     </Screen>
   );
 }

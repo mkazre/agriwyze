@@ -2,12 +2,14 @@ import * as Crypto from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import * as notify from './notify';
-import type { Reminder } from './reminders';
+import { jobAlarms, type Reminder } from './reminders';
 import * as storage from './storage';
 
 export type Kpi = { label: string; value: number; unit: string; state: 'good' | 'warning' | 'critical' | null; hint: string | null };
-export type Cycle = { id: number; name: string; enterprise: string; kind: string; icon: string; doctor: 'plant' | 'animal'; feeding: boolean; quantity: number; hectares: number | null; started_on: string; fields: string[]; kpis: Kpi[] };
-export type Task = { id: number; title: string; instructions: string | null; priority: string; cycle_id: number | null; due_on: string };
+export type Cycle = { id: number; name: string; enterprise: string; kind: string; icon: string; doctor: 'plant' | 'animal'; feeding: boolean; quantity: number; hectares: number | null; started_on: string; fields: string[]; kpis: Kpi[]; expect?: Record<string, number>; waits?: { meat: string | null; milk: string | null } };
+export type Task = { id: number; title: string; instructions: string | null; priority: string; cycle_id: number | null; due_on: string; mode?: 'do' | 'check' | 'vet' | null; uses?: { key: string; name: string }[] };
+export type Score = { percent: number | null; done: number; due: number; late: number; streak: number };
+export type Insight = { theme: string; level: 'critical' | 'warning' | 'good' | 'info'; title: string; why: string; do: string; url: string; link: string };
 export type Account = { id: number; code: string; name: string; type: string; group: string | null };
 export type FarmDevice = { id: number; name: string; profile: string; external_id: string | null; cycle_id: number | null };
 export type Farm = {
@@ -18,6 +20,7 @@ export type Farm = {
   money: { cash: number; income: number; cost: number; profit: number } | null;
   accounts: Account[]; cycles: Cycle[]; tasks: Task[]; devices: FarmDevice[];
   reminders: Reminder[]; season: { title: string; name: string; weather: string; jobs: { for: string; title: string; why: string }[] };
+  score?: Score; insights?: Insight[];
   alerts: { id: number; title: string; body: string | null; level: string }[];
 };
 export type Step = { key: string; title: string; why: string; url: string; done: boolean; must: boolean };
@@ -146,8 +149,8 @@ export function FarmProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   // The phone's own alarms ring with no signal and with the app closed.
-  const reminders = farm?.reminders;
-  useEffect(() => { if (state === 'in' && reminders) void notify.schedule(reminders); }, [state, reminders]);
+  const reminders = farm?.reminders; const tasks = farm?.tasks;
+  useEffect(() => { if (state === 'in' && reminders) void notify.schedule([...reminders, ...jobAlarms(tasks ?? [])]); }, [state, reminders, tasks]);
 
   useEffect(() => {
     if (state !== 'in') return;

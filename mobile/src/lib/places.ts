@@ -6,6 +6,9 @@ export type Tool = { url: string; feature: string | null; area: string | null; t
 const TOOLS: Tool[] = [
   { url: '/admin/enterprises', feature: 'batches', area: 'production', to: '/new', name: 'Start a batch or field', icon: 'sprout', about: 'Choose what you farm. Its calendar and records are set up for you.' },
   { url: '/admin/doctor', feature: 'doctor', area: 'doctor', to: '/doctor', name: 'Doctor', icon: 'camera', about: 'Photograph a sick plant or animal. See the likely cause and what to do first.' },
+  { url: '/admin/health', feature: 'health', area: 'production', to: '/health', name: 'Treatments and sprays', icon: 'drop', about: 'Every vaccine, dip, spray and check, with the dose and the day.' },
+  { url: '/admin/insights', feature: 'insights', area: null, to: '/insights', name: 'Insights', icon: 'star', about: 'What your records say about money, growth and losses, and what to do.' },
+  { url: '/admin/builder', feature: 'builder', area: null, to: '/builder', name: 'Farm builder', icon: 'home', about: 'Design a house, pond, kraal or field. See the plan, materials and cost.' },
   { url: '/admin/feeding', feature: 'feeding', area: null, to: '/feeding', name: 'Feeding guides', icon: 'book', about: 'What to feed, how much and when, for the number of animals you have.' },
   { url: '/admin/community', feature: 'community', area: null, to: '/community', name: 'Community', icon: 'chat', about: 'Ask and learn from people who farm the same things.' },
   { url: '/admin/store', feature: 'store', area: null, to: '/store', name: 'Store', icon: 'store', about: 'Order feed, medicine and equipment at member prices.' },

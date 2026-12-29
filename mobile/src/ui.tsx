@@ -74,20 +74,20 @@ export function Choice<V extends string | number>({ label, options, value, many,
       <Text style={s.label}>{label}</Text>
       <View style={s.row}>{options.map(([v, text]) => { const on = many ? many.includes(v) : v === value; return (
         <Pressable key={v} accessibilityRole={many ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} onPress={() => onChange(v)} style={[s.chip, on && { backgroundColor: C.deep, borderColor: C.deep }]}>
-          {on && <Icon name="check" size={16} color="#fff" />}<Text style={{ color: on ? '#fff' : C.ink, fontSize: 16, fontFamily: F.semi }}>{text}</Text>
+          {on && <Icon name="check" size={16} color="#fff" />}<Text style={{ color: on ? '#fff' : C.ink, fontSize: 16, fontFamily: F.semi, flexShrink: 1 }}>{text}</Text>
         </Pressable>
       ); })}</View>
     </View>
   );
 }
 /** How sure the Doctor is, as a ring. The number is always written too. */
-export function Ring({ value, size = 116 }: { value: number; size?: number }) {
+export function Ring({ value, size = 116, word = 'sure' }: { value: number; size?: number; word?: string }) {
   const r = size / 2 - 7; const round = 2 * Math.PI * r;
   const color = value >= 75 ? C.good : value >= 50 ? '#d97a2b' : C.crit;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`${value} percent sure`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={`${value} percent ${word}`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}><Circle cx={size / 2} cy={size / 2} r={r} stroke="#e4ebe6" strokeWidth={11} fill="none" /><Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={11} strokeLinecap="round" fill="none" strokeDasharray={`${(round * value) / 100} ${round}`} /></Svg>
-      <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.heavy, fontSize: 26, color: C.ink, lineHeight: 30 }}>{value}%</Text><Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.bold, fontSize: 13, color: C.soft }}>sure</Text>
+      <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.heavy, fontSize: 26, color: C.ink, lineHeight: 30 }}>{value}%</Text><Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.bold, fontSize: 13, color: C.soft }}>{word}</Text>
     </View>
   );
 }
@@ -102,6 +102,8 @@ export const Nudge = ({ small, title, why, children }: { small: string; title: s
   <View style={[s.card, { backgroundColor: C.deep, borderColor: C.deep }]}><Text style={{ color: C.lime, fontFamily: F.bold, fontSize: 14 }}>{small}</Text><Text accessibilityRole="header" style={[s.h2, { color: '#fff' }]}>{title}</Text><Text style={[s.text, { color: '#c3d2ca' }]}>{why}</Text>{children}</View>
 );
 export const go = (to: string) => router.push(to as never);
+/** Says once, in one place, how data is used. */
+export const DataLink = () => <Pressable accessibilityRole="link" hitSlop={8} onPress={() => go('/information')}><Text style={[s.text, { color: C.leaf, fontFamily: F.bold }]}>How your data is used</Text></Pressable>;
 export const show = (k: Kpi) => k.unit === 'money' ? (Math.abs(k.value) < 1 && k.value ? `$${k.value.toFixed(3)}` : money(k.value)) : `${k.value.toLocaleString('en-US')}${k.unit === '%' ? '%' : k.unit ? ' ' + k.unit : ''}`;
 const parts = (k: Kpi) => { const t = show(k); const i = t.indexOf(' '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1).replace(/ /g, '\u00a0')]; };
 export const Kpis = ({ items }: { items: Kpi[] }) => <View style={[s.row, { alignItems: 'stretch' }]}>{items.map(k => <View key={k.label} style={s.kpi}><Text style={{ color: C.soft, fontSize: 14, fontFamily: F.semi }}>{k.label}</Text><Text style={{ fontSize: 22, color: C.ink, fontFamily: F.heavy, fontVariant: ['tabular-nums'] }}>{parts(k)[0]}{parts(k)[1] !== '' && <Text style={{ fontSize: 14, fontFamily: F.bold, color: C.soft }}>{'\u00a0'}{parts(k)[1]}</Text>}</Text>{k.state && <Tag tone={k.state}>{{ good: 'On target', warning: 'Watch', critical: 'Act' }[k.state]}</Tag>}</View>)}</View>;
@@ -116,6 +118,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   btn: { minHeight: 52, borderRadius: 14, backgroundColor: C.leaf, paddingHorizontal: 18, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center' }, alt: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#cfd9d3' }, btnText: { fontFamily: F.bold, fontSize: 16 },
   input: { borderWidth: 1, borderColor: C.field, borderRadius: 12, minHeight: 50, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: '#fff', fontFamily: F.semi },
-  chip: { flexDirection: 'row', gap: 6, borderWidth: 1, borderColor: C.field, borderRadius: 99, paddingHorizontal: 14, minHeight: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  chip: { maxWidth: '100%', paddingVertical: 8, flexDirection: 'row', gap: 6, borderWidth: 1, borderColor: C.field, borderRadius: 24, paddingHorizontal: 14, minHeight: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   kpi: { flexGrow: 1, flexBasis: '45%', gap: 4, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12 },
 });

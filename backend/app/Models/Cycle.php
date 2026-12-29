@@ -4,7 +4,7 @@ namespace App\Models;
 
 class Cycle extends FarmModel
 {
-    protected $casts = ['started_on' => 'date', 'expected_end_on' => 'date', 'ended_on' => 'date', 'hectares' => 'float', 'target_yield' => 'float', 'target_price' => 'float', 'passport_public' => 'boolean', 'feed_plan' => 'array'];
+    protected $casts = ['started_on' => 'date', 'expected_end_on' => 'date', 'ended_on' => 'date', 'hectares' => 'float', 'target_yield' => 'float', 'target_price' => 'float', 'passport_public' => 'boolean', 'feed_plan' => 'array', 'programme_at' => 'datetime'];
 
     public function plot()
     {
@@ -29,6 +29,27 @@ class Cycle extends FarmModel
     public function tasks()
     {
         return $this->hasMany(Task::class);
+    }
+
+    public function programme()
+    {
+        return $this->hasMany(ProgrammeItem::class);
+    }
+
+    /** Day 0 of its life. Birds bought at 18 weeks were born 18 weeks before the batch started. */
+    public function bornOn(): \Illuminate\Support\Carbon
+    {
+        return $this->started_on->copy()->subDays((int) $this->start_age);
+    }
+
+    public function age(?\Illuminate\Support\Carbon $on = null): int
+    {
+        return max(0, (int) $this->bornOn()->diffInDays($on ?? $this->ended_on ?? today(), false));
+    }
+
+    public function alive(): int
+    {
+        return max(0, $this->quantity - (int) $this->dailyRecords()->sum('deaths') - (int) $this->dailyRecords()->sum('culls'));
     }
 
     public function budgets()

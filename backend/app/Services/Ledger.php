@@ -132,7 +132,7 @@ class Ledger
                 $this->fail('lines', 'Add at least one line with a value before posting.');
             }
             if ($sale && ! $overrideWithdrawal) {
-                $this->guardWithdrawal($invoice, $lines->pluck('cycle_id')->filter()->unique()->all());
+                $this->guardWithdrawal($invoice, $lines);
             }
 
             $main = $sale ? 'credit' : 'debit';
@@ -165,15 +165,20 @@ class Ledger
     }
 
     /** Stops produce, meat, milk or eggs being sold inside a withdrawal period. */
-    private function guardWithdrawal(Invoice $invoice, array $cycleIds): void
+    private function guardWithdrawal(Invoice $invoice, \Illuminate\Support\Collection $lines): void
     {
+        $cycleIds = $lines->pluck('cycle_id')->filter()->unique()->all();
+        // Milk and eggs have their own waiting time. Dipped cows may not be slaughtered for a week, but can be milked.
+        $codes = Account::whereIn('id', $lines->pluck('account_id'))->pluck('code', 'id');
+        $milkOnly = $lines->filter(fn ($l) => $l->cycle_id)->groupBy('cycle_id')->map(fn ($g) => $g->every(fn ($l) => in_array($codes[$l->account_id] ?? '', ['4020', '4030'], true)));
+        $days = fn (Treatment $t) => ($milkOnly[$t->cycle_id ?? $t->animal?->cycle_id] ?? false) ? $t->milk_egg_withdrawal_days : $t->withdrawal_days;
         $open = Treatment::with('animal')->where('date', '<=', $invoice->date)
             ->where(fn ($q) => $q->whereIn('cycle_id', $cycleIds)
                 ->orWhereHas('animal', fn ($a) => $a->whereIn('cycle_id', $cycleIds)))
             ->get()
-            ->first(fn ($t) => $t->date->copy()->addDays(max($t->withdrawal_days, $t->milk_egg_withdrawal_days))->gt($invoice->date));
+            ->first(fn ($t) => $t->date->copy()->addDays($days($t))->gt($invoice->date));
         if ($open) {
-            $clear = $open->date->copy()->addDays(max($open->withdrawal_days, $open->milk_egg_withdrawal_days));
+            $clear = $open->date->copy()->addDays($days($open));
             $this->fail('withdrawal', "{$open->product} given on {$open->date->format('j M')} is still in its withdrawal period until {$clear->format('j M Y')}. "
                 .'Remove the affected animals or produce from this sale, or confirm that they are not included.');
         }

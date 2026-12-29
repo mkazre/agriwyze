@@ -1,0 +1,17 @@
+{{-- $plan, $signed --}}
+@php($qs = \App\Services\Build\Builder::questions($plan['type'])) @php($in = $plan['input'])
+<div class="cols build"><div class="stack">
+<div class="grid g4">@foreach($plan['facts'] as $f)<div class="card stat"><span>{{ $f['label'] }} {{ ($signed ?? false) && $f['why'] ? help($f['label'].': '.$f['why']) : '' }}</span><b class="val fact">{{ $f['value'] }}</b>@if($f['why'])<small>{{ $f['why'] }}</small>@endif</div>@endforeach</div>
+@foreach($plan['checks'] as [$tone, $text])<div class="note {{ $tone === 'good' ? '' : 'warn' }}">{{ icon($tone === 'good' ? 'check' : 'alert') }} {{ $text }}</div>@endforeach
+@foreach($plan['drawings'] as $d)<figure class="card drawing" aria-label="{{ $d['title'] }}">{!! $d['svg'] !!}</figure>@endforeach
+<div class="card"><div class="row between"><h2>Bill of materials</h2><strong>{{ money($plan['grand']) }}</strong></div>
+<div class="scroll"><table class="stacks"><thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Price ($)</th><th class="num">Cost</th></tr></thead><tbody>@foreach(collect($plan['bom'])->groupBy('group') as $g => $rows)<tr><th colspan="4">{{ $g }}</th></tr>@foreach($rows as $b)<tr><td>{{ $b['item'] }}@if($b['note'])<br><span class="small muted">{{ $b['note'] }}</span>@endif</td><td class="num nowrap" data-label="Quantity">{{ number_format($b['qty'], $b['qty'] < 10 && fmod($b['qty'], 1) ? 1 : 0) }} {{ $b['unit'] }}</td><td class="num" data-label="Price"><input form="design" type="number" step="any" min="0" name="price[{{ $b['key'] }}]" value="{{ $b['price'] }}" aria-label="Price of {{ $b['item'] }}"></td><td class="num" data-label="Cost">{{ money($b['cost']) }}</td></tr>@endforeach @endforeach
+<tr><td colspan="3">Spare for surprises, 10%</td><td class="num">{{ money($plan['spare']) }}</td></tr><tr class="sum"><td colspan="3">Total</td><td class="num">{{ money($plan['grand']) }}</td></tr></tbody></table></div>
+<div class="row noprint"><button class="btn sm alt" form="design">Use my prices</button><span class="small muted">Type in the prices from your shop for an exact cost.</span></div></div>
+<div class="grid g2"><div class="card"><h2>How to build it</h2><ol>@foreach($plan['steps'] as $x)<li>{{ $x }}</li>@endforeach</ol></div>@if($plan['needs'])<div class="card"><h2>What it needs to run</h2><ul class="list">@foreach($plan['needs'] as $x)<li><span>{{ $x['label'] }}</span><strong class="num">{{ $x['value'] }}</strong></li>@endforeach</ul></div>@endif</div>
+</div><div class="stack side-tools noprint">
+<div class="card"><h2>Your design</h2><form id="design" method="get" action="{{ ($signed ?? false) ? '/admin' : '' }}/builder/{{ $plan['type'] }}" class="stack">
+@foreach($qs as [$key, $label, $kind, $default, $o])@if($kind === 'choice')<fieldset class="plainset"><legend>{{ $label }}</legend>@foreach($o as $v => $t)<label class="opt"><input type="radio" name="{{ $key }}" value="{{ $v }}" @checked(($in[$key] ?? $default) === $v)>{{ $t }}</label>@endforeach</fieldset>@else<label>{{ $label }} ({{ $o }})<input type="number" step="any" min="0" name="{{ $key }}" value="{{ request()->filled('kg') && $key === 'hectares' ? $in[$key] : ($in[$key] ?? '') }}"></label>@endif @endforeach
+<label>Your budget ($), if you have one<input type="number" step="any" min="0" name="budget" value="{{ $in['budget'] ?? '' }}"></label><button class="btn">Draw it again</button></form></div>
+@yield('after-design')
+</div></div>

@@ -1,0 +1,144 @@
+<?php
+
+/*
+| Every medicine, vaccine, dip, spray and fertiliser Agriwyze recommends. The treatment
+| programme and the Doctor both read their amounts and waiting times from here, so a
+| dose is never made up by the AI.
+|
+| key => [name, kind, active, how, doses, more]
+| doses : who => [amount, unit, per, days, wait for meat or harvest, wait for milk or eggs, note]
+|         who  = birds, cattle, goats, sheep, pigs, rabbits, fish, bees, a crop key, or * for any
+|         per  = kg (body weight), l (litre of drinking water), head, 100l (of spray), ha, tree, m2, label
+|         milk or egg wait null = never for animals whose milk or eggs are used
+| more  : strength (mg in 1 ml, turns mg into ml), vet (needs a vet), group (resistance group),
+|         care (what can go wrong), usual (a usual rate: brands differ, so read the label first),
+|         signs (when it is worth using)
+|
+|         booster (days until the second dose, the first time it is given)
+|
+| Review this file with a vet and an agronomist once a year, and when a product is withdrawn.
+*/
+
+$m = fn (string $name, string $kind, string $active, string $how, array $doses, array $more = []) => compact('name', 'kind', 'active', 'how', 'doses') + $more
+    + ['strength' => null, 'powder' => null, 'vet' => false, 'group' => null, 'care' => null, 'usual' => false];
+$vaccine = fn (string $name, string $active, string $how, array $who, array $more = []) => $m($name, 'vaccine', $active, $how,
+    array_fill_keys($who, [1, 'dose', 'head', 1, 0, 0, null]), $more + ['care' => 'Keep it cold until you use it, and use an opened bottle the same day. Vaccinate only healthy animals.']);
+$water = 'Mix fresh every day in clean water and give no other water. Take away automatic drinkers first.';
+$spray = 'Spray early in the morning or late in the afternoon, when there is no wind and bees are not flying. Wet both sides of the leaves.';
+$gear = 'Wear gloves, long sleeves, boots and a mask. Keep people and animals out until the leaves are dry.';
+
+return [
+    // ---- Poultry vaccines ------------------------------------------------------
+    'nd-ib' => $vaccine('Newcastle and bronchitis vaccine', 'Live Newcastle (Hitchner B1 or La Sota) with infectious bronchitis', 'One drop in the eye, or in drinking water without chlorine. Take water away for 2 hours first, then let them finish the vaccine water within 2 hours. Stir in 2 g of skim milk powder for each litre.', ['birds']),
+    'lasota' => $vaccine('Newcastle vaccine (La Sota)', 'Live Newcastle virus, La Sota strain', 'In drinking water without chlorine, early in the morning. Take water away for 2 hours first, then let them finish it within 2 hours. Stir in 2 g of skim milk powder for each litre.', ['birds']),
+    'nd-village' => $vaccine('Newcastle vaccine for village chickens (I-2)', 'Live Newcastle virus, heat-tolerant I-2 strain', 'One drop in one eye of every bird, chicks as well. Do your whole village on the same day if you can.', ['birds']),
+    'gumboro' => $vaccine('Gumboro vaccine', 'Live infectious bursal disease virus', 'In drinking water without chlorine. Take water away for 2 hours first, then let them finish it within 2 hours. Stir in 2 g of skim milk powder for each litre.', ['birds']),
+    'fowl-pox' => $vaccine('Fowl pox vaccine', 'Live fowl pox virus', 'Dip the double needle and push it through the skin of the wing web. After 7 days most birds should show a small scab. If not, do it again.', ['birds']),
+    'coryza' => $m('Coryza vaccine', 'vaccine', 'Killed Avibacterium paragallinarum', 'Inject under the loose skin at the back of the neck. Warm the bottle to room temperature and shake it.', ['birds' => [0.5, 'ml', 'head', 1, 21, 0, null]], ['care' => 'Change the needle every 100 birds.']),
+    'layer-killed' => $m('Newcastle, bronchitis and egg drop vaccine (killed)', 'vaccine', 'Killed Newcastle, infectious bronchitis and egg drop syndrome viruses in oil', 'Inject into the breast muscle or under the skin of the neck, before the first egg. Warm the bottle to room temperature and shake it.', ['birds' => [0.5, 'ml', 'head', 1, 42, 0, null]], ['care' => 'If you inject yourself, go to a clinic at once and take the bottle.']),
+
+    // ---- Vaccines for livestock ------------------------------------------------
+    'anthrax' => $m('Anthrax vaccine', 'vaccine', 'Anthrax spores, Sterne strain', 'Inject under the loose skin of the neck. The bottle says 1 ml or 2 ml.', array_fill_keys(['cattle', 'goats', 'sheep'], [1, 'dose', 'head', 1, 42, 0, null]), ['care' => 'It is a live vaccine: no antibiotics for 7 days before and after. Never cut open an animal that died suddenly and bleeds.']),
+    'blackleg' => $vaccine('Blackleg and botulism vaccine', 'Clostridium chauvoei bacterin with botulinum toxoids', 'Inject under the loose skin of the neck. The bottle says how many ml. The first time, give a second dose after 4 weeks.', ['cattle'], ['booster' => 28]),
+    'lumpy-skin' => $vaccine('Lumpy skin disease vaccine', 'Live lumpy skin disease virus, Neethling strain', 'Inject under the skin of the neck. Use a new needle for each animal, or at least for each kraal.', ['cattle'], ['care' => 'Vaccinate before the insects come with the rains. It takes three weeks to protect.']),
+    'brucella' => $m('Brucellosis vaccine for heifers', 'vaccine', 'Live Brucella abortus, S19 or RB51', 'The vet gives it once, to heifers of 3 to 8 months only.', ['cattle' => [1, 'dose', 'head', 1, 21, 0, 'heifers of 3 to 8 months']], ['vet' => true, 'care' => 'It can make people ill. Only a vet handles it, and pregnant women stay away.']),
+    'pulpy-kidney' => $vaccine('Pulpy kidney and tetanus vaccine', 'Clostridium perfringens type D and tetanus toxoids', 'Inject under the skin behind the shoulder. The bottle says how many ml. The first time, give a second dose after 4 weeks.', ['goats', 'sheep'], ['booster' => 28]),
+    'erysipelas' => $m('Erysipelas and parvo vaccine for breeding pigs', 'vaccine', 'Killed Erysipelothrix and porcine parvovirus', 'Inject into the neck muscle behind the ear, 2 to 3 weeks before mating.', ['pigs' => [1, 'dose', 'head', 1, 21, 0, 'breeding sows and boars']], ['vet' => true]),
+
+    // ---- Medicines -------------------------------------------------------------
+    'vitamins' => $m('Vitamin and electrolyte powder', 'medicine', 'Vitamins A, D3, E, K, B group and salts', $water, ['birds' => [1, 'g', 'l', 3, 0, 0, null], '*' => [1, 'g', 'l', 3, 0, 0, null]], ['usual' => true, 'signs' => 'Stress: arrival, moving, heat, or after a vaccine.']),
+    'amprolium' => $m('Amprolium for coccidiosis', 'medicine', 'Amprolium', $water, [
+        'birds' => [120, 'mg', 'l', 5, 0, 0, 'For bad cases double it for the 5 days. Then give half of the usual amount for 1 to 2 weeks'],
+        'cattle' => [10, 'mg', 'kg', 5, 1, null, 'calves'],
+    ], ['powder' => 20, 'signs' => 'Bloody or brown droppings, ruffled birds that huddle, from about 3 weeks of age.', 'care' => 'Keep litter dry, or it comes straight back.']),
+    'toltrazuril' => $m('Toltrazuril 2.5% for coccidiosis', 'medicine', 'Toltrazuril', $water, ['birds' => [7, 'mg', 'kg', 2, 18, null, 'Never for layers, or within 6 weeks before they start to lay']], ['strength' => 25, 'vet' => true, 'usual' => true, 'signs' => 'Coccidiosis that amprolium did not stop.']),
+    'tylosin' => $m('Tylosin powder for breathing sickness', 'medicine', 'Tylosin tartrate', $water, [
+        'birds' => [528, 'mg', 'l', 3, 1, null, 'Up to 5 days. Never for laying hens. Turkeys wait 5 days before slaughter'],
+        'pigs' => [66, 'mg', 'l', 5, 2, null, null],
+    ], ['vet' => true, 'signs' => 'Rattling breath, foamy eyes, swollen face (chronic respiratory disease). In pigs, bloody dung.']),
+    'oxytet' => $m('Long-acting oxytetracycline 200 mg/ml', 'medicine', 'Oxytetracycline', 'Inject deep into the neck muscle. No more than 10 ml in one place, and 5 ml in pigs, goats and sheep.', [
+        'cattle' => [20, 'mg', 'kg', 1, 28, 7, 'If still ill after 3 days, call the vet before you repeat it'], 'goats' => [20, 'mg', 'kg', 1, 28, 7, null], 'sheep' => [20, 'mg', 'kg', 1, 28, 7, null], 'pigs' => [20, 'mg', 'kg', 1, 28, 7, null],
+    ], ['strength' => 200, 'vet' => true, 'signs' => 'Fever with redwater, anaplasmosis, heartwater, pneumonia or foot rot, once a vet agrees.', 'care' => 'Antibiotics do nothing for viruses. Finish the course.']),
+    'buparvaquone' => $m('Buparvaquone 50 mg/ml for theileriosis (January disease)', 'medicine', 'Buparvaquone', 'Inject into the neck muscle, no more than 10 ml in one place.', ['cattle' => [2.5, 'mg', 'kg', 1, 42, 2, 'In severe cases again after 48 to 72 hours']], ['strength' => 50, 'vet' => true, 'signs' => 'High fever, swollen glands below the ear and in front of the shoulder, cloudy eyes, hard breathing.', 'care' => 'It only works early. Call the vet on the first day of fever.']),
+    'albendazole' => $m('Albendazole 10% drench', 'medicine', 'Albendazole', 'By mouth, over the back of the tongue, with a drenching gun. Hold the head level, not up. Dose for the heaviest animal in each group.', [
+        'cattle' => [10, 'mg', 'kg', 1, 27, null, 'Not in the first 45 days of pregnancy'], 'goats' => [10, 'mg', 'kg', 1, 9, null, 'Not in the first 30 days of pregnancy'], 'sheep' => [7.5, 'mg', 'kg', 1, 7, null, 'Not in the first 30 days of pregnancy'],
+    ], ['strength' => 100, 'group' => '1-BZ', 'signs' => 'Pale eyelids, bottle jaw, diarrhoea, thin animals with a rough coat.', 'care' => 'Treat only those that need it, so that worms do not become resistant.']),
+    'levamisole' => $m('Levamisole drench', 'medicine', 'Levamisole hydrochloride', 'By mouth, over the back of the tongue. Weigh the animal: too much is poisonous.', [
+        'cattle' => [8, 'mg', 'kg', 1, 3, null, null], 'sheep' => [8, 'mg', 'kg', 1, 3, null, null], 'goats' => [12, 'mg', 'kg', 1, 4, 3, null], 'pigs' => [8, 'mg', 'kg', 1, 3, null, null],
+    ], ['strength' => 75, 'group' => '2-LV', 'signs' => 'Worms that albendazole no longer kills.', 'care' => 'Never give more than the dose. Signs of too much are foaming and shaking.']),
+    'ivermectin' => $m('Ivermectin 1% injection', 'medicine', 'Ivermectin', 'Inject under the loose skin in front of the shoulder. In pigs, under the skin behind the ear.', [
+        'cattle' => [0.2, 'mg', 'kg', 1, 35, null, null], 'pigs' => [0.3, 'mg', 'kg', 1, 18, null, null], 'goats' => [0.2, 'mg', 'kg', 1, 35, null, null], 'sheep' => [0.2, 'mg', 'kg', 1, 35, null, null], 'rabbits' => [0.2, 'mg', 'kg', 1, 28, null, 'Under the skin of the neck, again after 14 days. Vet only'],
+    ], ['strength' => 10, 'group' => '3-ML', 'signs' => 'Mange, lice, roundworms.', 'care' => 'Never for animals whose milk you drink.']),
+    'fenbendazole' => $m('Fenbendazole dewormer', 'medicine', 'Fenbendazole', 'By mouth, as a drench or mixed evenly in one day of feed or water.', [
+        'cattle' => [5, 'mg', 'kg', 1, 8, 2, null], 'goats' => [10, 'mg', 'kg', 1, 16, 4, null], 'sheep' => [5, 'mg', 'kg', 1, 16, 4, null], 'birds' => [1, 'mg', 'kg', 5, 0, 0, 'Use the product made for poultry drinking water'], 'pigs' => [3, 'mg', 'kg', 3, 2, null, 'Mixed in the feed'],
+    ], ['strength' => 100, 'group' => '1-BZ', 'signs' => 'Thin animals, worms in the dung, poor growth.']),
+    'iron' => $m('Iron injection for piglets', 'medicine', 'Iron dextran 200 mg/ml', 'Inject 1 ml into the neck muscle behind the ear, at 3 days old.', ['pigs' => [200, 'mg', 'head', 1, 0, 0, 'piglets 3 days old']], ['strength' => 200, 'care' => 'Sow milk has very little iron. Without it piglets turn pale and die.']),
+    'wound' => $m('Wound spray', 'medicine', 'Povidone iodine or oxytetracycline spray', 'Wash with clean salty water, dry, then spray. Repeat daily until it is dry.', ['*' => [1, 'spray', 'label', 5, 0, 0, null]], ['signs' => 'Cuts, dehorning, castration, navels of newborns, foot rot between the toes.']),
+    'mastitis' => $m('Milking-cow mastitis tube', 'medicine', 'The antibiotic your vet chooses for the germ', 'Milk the quarter out, clean the teat end with spirit, then put in one tube.', ['cattle' => [1, 'tube', 'label', 3, 7, 4, 'one for each sick quarter after each milking. The wait depends on the tube']], ['vet' => true, 'usual' => true, 'signs' => 'Clots or water in the first milk, a hot or hard quarter.', 'care' => 'Keep the milk out of the tank until the wait on the tube is over.']),
+    'dry-cow' => $m('Dry-cow tube', 'medicine', 'Long-acting antibiotic for the dry period', 'After the last milking, clean each teat end and put in one tube. Do not milk again until calving.', ['cattle' => [4, 'tubes', 'head', 1, 28, 60, 'at drying off, about 60 days before calving']], ['vet' => true, 'usual' => true]),
+    'bloat' => $m('Bloat drench', 'medicine', 'Poloxalene or simethicone, or clean cooking oil', 'By mouth, slowly, with the head level. Keep the animal walking.', ['cattle' => [250, 'ml', 'head', 1, 0, 0, 'cooking oil'], 'goats' => [50, 'ml', 'head', 1, 0, 0, 'cooking oil'], 'sheep' => [50, 'ml', 'head', 1, 0, 0, 'cooking oil']], ['usual' => true, 'signs' => 'A tight, swollen left side.', 'care' => 'If breathing is hard, call the vet at once. Minutes count.']),
+    'ors' => $m('Rehydration drink', 'medicine', 'Salt, sugar and clean water', 'Mix 6 level teaspoons of sugar and half a level teaspoon of salt in 1 litre of clean, warm water. Give it in small amounts between milk feeds.', ['cattle' => [100, 'ml', 'kg', 3, 0, 0, 'calves, spread over the day'], 'goats' => [100, 'ml', 'kg', 3, 0, 0, 'kids, spread over the day'], 'sheep' => [100, 'ml', 'kg', 3, 0, 0, 'lambs, spread over the day'], 'pigs' => [100, 'ml', 'kg', 3, 0, 0, 'piglets, spread over the day']], ['signs' => 'Diarrhoea with sunken eyes, or skin that stays up when pinched.']),
+
+    // ---- Dips, dusts and hygiene ----------------------------------------------
+    'amitraz' => $m('Amitraz 12.5% tick dip', 'dip', 'Amitraz', 'Mix 1 litre in 500 litres of clean water. Wet the whole animal, with ears, under the tail and between the legs. Use about 5 litres for a grown animal.', [
+        'cattle' => [200, 'ml', '100l', 1, 7, 0, null], 'goats' => [200, 'ml', '100l', 1, 7, 0, null], 'sheep' => [200, 'ml', '100l', 1, 7, 0, null],
+    ], ['group' => 'IRAC 19', 'care' => 'Never on horses or donkeys. '.$gear]),
+    'poultry-dust' => $m('Poultry dust for mites and lice', 'dip', 'Permethrin 0.25% dust, or wood ash with sulphur', 'Rub it under the wings and around the vent. Dust the nests and cracks as well, and again after 10 days.', ['birds' => [3, 'g', 'head', 1, 0, 0, null]], ['usual' => true, 'signs' => 'Birds scratch, look pale, or stay out of the nests. Look at night with a torch.']),
+    'disinfect' => $m('House disinfectant', 'dip', 'Glutaraldehyde with quaternary ammonium, or fresh lime wash', 'Clean and wash first: disinfectant does not work on dirt. Then spray floor, walls and equipment, and let it dry.', ['*' => [0.3, 'l', 'm2', 1, 0, 0, 'of mixed spray']], ['usual' => true, 'care' => 'Never while animals are inside. '.$gear]),
+    'pond-lime' => $m('Agricultural lime for the pond', 'dip', 'Calcium carbonate', 'Spread it evenly over the empty pond floor, 7 days before filling.', ['fish' => [150, 'g', 'm2', 1, 0, 0, 'only when the water or soil is acid, below pH 6.5']], ['signs' => 'pH below 6.5, or water that stays clear and never turns green.', 'care' => 'Never put builder\'s quicklime in with live fish.']),
+    'salt-bath' => $m('Salt bath for fish', 'medicine', 'Plain salt without iodine', 'Mix in a tub with air, not in the pond. Put fish in for up to 10 minutes. Take them out at once if they roll over.', ['fish' => [10, 'g', 'l', 1, 0, 0, null]], ['signs' => 'White spots, cotton-like growth, or fish that rub against the wall.']),
+    'manure' => $m('Dry chicken manure for the pond', 'fertiliser', 'Chicken manure', 'Put it in a sack in the corner of the pond, to turn the water light green.', ['fish' => [20, 'g', 'm2', 1, 0, 0, 'each week, only while you can see deeper than 30 cm']], ['care' => 'Stop if the water is dark green, smells, or fish gasp in the morning.']),
+
+    // ---- Fungicides ------------------------------------------------------------
+    'mancozeb' => $m('Mancozeb 750 or 800 (protects against blight and leaf spots)', 'spray', 'Mancozeb', $spray, [
+        'tomatoes' => [200, 'g', '100l', 1, 3, 0, null], 'peppers' => [200, 'g', '100l', 1, 7, 0, null], 'potatoes' => [250, 'g', '100l', 1, 3, 0, null], 'onions' => [200, 'g', '100l', 1, 14, 0, null], 'butternut' => [200, 'g', '100l', 1, 3, 0, null], 'apples' => [150, 'g', '100l', 1, 14, 0, null], 'citrus' => [200, 'g', '100l', 1, 14, 0, null],
+        'mango' => [200, 'g', '100l', 1, 14, 0, null], 'banana' => [200, 'g', '100l', 1, 14, 0, null], 'sugar_beans' => [200, 'g', '100l', 1, 14, 0, null], 'groundnuts' => [200, 'g', '100l', 1, 14, 0, null], 'tobacco' => [200, 'g', '100l', 1, 14, 0, null],
+    ], ['group' => 'FRAC M03', 'care' => 'It only protects. Spray before the disease comes. '.$gear]),
+    'copper' => $m('Copper oxychloride 850 (bacteria and fungi)', 'spray', 'Copper oxychloride', $spray, [
+        '*' => [300, 'g', '100l', 1, 3, 0, null], 'apples' => [300, 'g', '100l', 1, 14, 0, null], 'mango' => [300, 'g', '100l', 1, 14, 0, null], 'avocado' => [300, 'g', '100l', 1, 14, 0, null], 'citrus' => [200, 'g', '100l', 1, 14, 0, null],
+    ], ['group' => 'FRAC M01', 'usual' => true, 'care' => 'Do not spray in the heat of the day or on open flowers. '.$gear]),
+    'difenoconazole' => $m('Difenoconazole 250 EC (cures early leaf disease)', 'spray', 'Difenoconazole', $spray, [
+        'tomatoes' => [50, 'ml', '100l', 1, 7, 0, null], 'potatoes' => [50, 'ml', '100l', 1, 14, 0, null], 'onions' => [50, 'ml', '100l', 1, 14, 0, null], 'groundnuts' => [50, 'ml', '100l', 1, 21, 0, null], 'mango' => [50, 'ml', '100l', 1, 14, 0, null], 'cabbage' => [50, 'ml', '100l', 1, 14, 0, null],
+    ], ['group' => 'FRAC 3', 'usual' => true, 'signs' => 'The first leaf spots or early blight.', 'care' => 'No more than 2 or 3 sprays in a season. '.$gear]),
+    'metalaxyl' => $m('Metalaxyl with mancozeb (late blight and downy mildew)', 'spray', 'Metalaxyl-M and mancozeb', $spray, [
+        'tomatoes' => [250, 'g', '100l', 1, 7, 0, null], 'potatoes' => [250, 'g', '100l', 1, 14, 0, null], 'onions' => [250, 'g', '100l', 1, 14, 0, null], 'cabbage' => [250, 'g', '100l', 1, 14, 0, null], 'butternut' => [250, 'g', '100l', 1, 7, 0, null], 'tobacco' => [250, 'g', '100l', 1, 14, 0, null],
+    ], ['group' => 'FRAC 4 + M03', 'usual' => true, 'signs' => 'Wet, dark spots with white fluff under the leaf, in cool wet weather.', 'care' => 'No more than 2 sprays in a season. '.$gear]),
+    'sulphur' => $m('Wettable sulphur (powdery mildew and mites)', 'spray', 'Sulphur 800', $spray, ['*' => [250, 'g', '100l', 1, 1, 0, null]], ['group' => 'FRAC M02', 'usual' => true, 'signs' => 'White powder on leaves, shoots or young fruit.', 'care' => 'It burns leaves above 30 °C and within 14 days of an oil spray. '.$gear]),
+    'tebuconazole' => $m('Tebuconazole 250 (rust and leaf disease)', 'spray', 'Tebuconazole', $spray, ['wheat' => [750, 'ml', 'ha', 1, 35, 0, null], 'soybeans' => [600, 'ml', 'ha', 1, 28, 0, null], 'groundnuts' => [500, 'ml', 'ha', 1, 21, 0, null], 'maize' => [750, 'ml', 'ha', 1, 35, 0, null]], ['group' => 'FRAC 3', 'usual' => true, 'signs' => 'Orange, brown or yellow dust in small spots on the leaves.', 'care' => $gear]),
+
+    // ---- Insects -----------------------------------------------------------------
+    'chlorantraniliprole' => $m('Chlorantraniliprole 200 SC (caterpillars)', 'spray', 'Chlorantraniliprole', $spray, [
+        'maize' => [150, 'ml', 'ha', 1, 7, 0, 'in 500 litres of water: 6 ml in a 20 litre sprayer'], 'tomatoes' => [150, 'ml', 'ha', 1, 1, 0, '200 ml for leafminer (Tuta)'], 'peppers' => [150, 'ml', 'ha', 1, 1, 0, null], 'cabbage' => [125, 'ml', 'ha', 1, 3, 0, null], 'leafy_greens' => [125, 'ml', 'ha', 1, 3, 0, null], 'peas' => [125, 'ml', 'ha', 1, 3, 0, null], 'sugar_beans' => [125, 'ml', 'ha', 1, 3, 0, null],
+        'potatoes' => [150, 'ml', 'ha', 1, 14, 0, null], 'soybeans' => [150, 'ml', 'ha', 1, 21, 0, null], 'sorghum' => [150, 'ml', 'ha', 1, 21, 0, null], 'cotton' => [150, 'ml', 'ha', 1, 14, 0, null], 'citrus' => [175, 'ml', 'ha', 1, 7, 0, null], 'avocado' => [175, 'ml', 'ha', 1, 14, 0, null], 'macadamia' => [175, 'ml', 'ha', 1, 10, 0, null], 'apples' => [175, 'ml', 'ha', 1, 14, 0, null],
+    ], ['group' => 'IRAC 28', 'signs' => 'Fresh holes, caterpillars or wet droppings in the growing point.', 'care' => 'No more than 2 sprays, then change to another group. '.$gear]),
+    'emamectin' => $m('Emamectin benzoate 19 EC (caterpillars, second choice)', 'spray', 'Emamectin benzoate', $spray, ['maize' => [500, 'ml', 'ha', 1, 14, 0, null], 'tomatoes' => [500, 'ml', 'ha', 1, 7, 0, null], 'cabbage' => [500, 'ml', 'ha', 1, 7, 0, null], 'cotton' => [500, 'ml', 'ha', 1, 14, 0, null], 'sorghum' => [500, 'ml', 'ha', 1, 14, 0, null]], ['group' => 'IRAC 6', 'usual' => true, 'signs' => 'Caterpillars that are still there 7 days after the first spray.', 'care' => 'Very harmful to bees. '.$gear]),
+    'bt' => $m('Bt spray (natural caterpillar control)', 'spray', 'Bacillus thuringiensis', $spray.' Late afternoon is best, because sunlight breaks it down.', ['*' => [100, 'g', '100l', 1, 0, 0, null]], ['group' => 'IRAC 11', 'usual' => true, 'signs' => 'Small caterpillars. It does not kill big ones.', 'care' => 'Safe for bees and people. Repeat after 7 days or heavy rain.']),
+    'acetamiprid' => $m('Acetamiprid 200 (aphids, whitefly and thrips)', 'spray', 'Acetamiprid', $spray, ['*' => [25, 'g', '100l', 1, 14, 0, null], 'tomatoes' => [25, 'g', '100l', 1, 7, 0, null], 'cotton' => [100, 'g', 'ha', 1, 21, 0, null]], ['group' => 'IRAC 4A', 'usual' => true, 'signs' => 'Sticky leaves, curled tips, or clouds of small white flies.', 'care' => 'Never on open flowers. '.$gear]),
+    'abamectin' => $m('Abamectin 18 EC (red spider mite and leafminer)', 'spray', 'Abamectin', $spray, ['*' => [60, 'ml', '100l', 1, 14, 0, null], 'tomatoes' => [60, 'ml', '100l', 1, 7, 0, null], 'strawberry' => [60, 'ml', '100l', 1, 7, 0, null]], ['group' => 'IRAC 6', 'usual' => true, 'signs' => 'Fine webs and yellow dots under the leaves in hot, dry weather.', 'care' => 'Poisonous to bees and fish. '.$gear]),
+    'soap' => $m('Soap spray (soft insects)', 'spray', 'Plain liquid soap', 'Wet the insects themselves, early in the morning. Try it on a few leaves first and wait a day.', ['*' => [1, 'l', '100l', 1, 0, 0, null]], ['signs' => 'Aphids, whitefly or mealybug in small numbers.', 'care' => 'Not on wilted plants or in hot sun.']),
+    'fruit-fly' => $m('Fruit fly bait', 'spray', 'Spinosad in protein bait, or a methyl eugenol trap', 'Spot-spray a patch as big as a plate on each second tree, on the shady side. Hang one trap for each hectare.', ['*' => [1, 'l', 'ha', 1, 1, 0, null]], ['group' => 'IRAC 5', 'usual' => true, 'signs' => 'Small stings on the fruit, or more than 2 flies in a trap in a week.', 'care' => 'Pick up fallen fruit every day and bury it 50 cm deep. That does more than any spray.']),
+    'mineral-oil' => $m('Light mineral oil (scale)', 'spray', 'Mineral oil', $spray, ['*' => [1, 'l', '100l', 1, 1, 0, null]], ['usual' => true, 'signs' => 'Hard or soft bumps on stems and fruit, with black sooty leaves.', 'care' => 'Not above 30 °C, on dry trees, or within 30 days of sulphur.']),
+    'phosphonate' => $m('Phosphonate against root rot', 'spray', 'Potassium phosphonate', 'Spray the leaves when new leaves have hardened, or have the trunk injected.', ['avocado' => [500, 'ml', '100l', 1, 0, 0, null], 'macadamia' => [500, 'ml', '100l', 1, 0, 0, null], 'citrus' => [500, 'ml', '100l', 1, 0, 0, null]], ['group' => 'FRAC P07', 'usual' => true, 'signs' => 'Small pale leaves, bare branch tips, black feeder roots.']),
+    'stem-borer' => $m('Granules for stem borer and armyworm', 'spray', 'A registered granule, or fine sand with a little ash', 'Drop a pinch into the funnel of each plant, 4 to 6 weeks after planting.', ['maize' => [4, 'kg', 'ha', 1, 21, 0, null], 'sorghum' => [4, 'kg', 'ha', 1, 21, 0, null]], ['usual' => true, 'signs' => 'Rows of small holes across the leaves.', 'care' => $gear]),
+    'aphid-wheat' => $m('Aphid spray for wheat', 'spray', 'Pirimicarb or acetamiprid', $spray, ['wheat' => [250, 'g', 'ha', 1, 21, 0, null]], ['group' => 'IRAC 1A', 'usual' => true, 'signs' => 'More than 5 aphids on each stem, before the grain fills.', 'care' => $gear]),
+    'suckers' => $m('Sucker control', 'spray', 'Fatty alcohol (n-decanol)', 'Pour 20 ml down the stalk of each plant within a day of topping. Pull off suckers longer than 2 cm first.', ['tobacco' => [4, 'l', '100l', 1, 7, 0, null]], ['usual' => true, 'care' => $gear]),
+
+    // ---- Feeding the soil ----------------------------------------------------------
+    'lime' => $m('Agricultural lime', 'fertiliser', 'Calcium or dolomitic lime', 'Spread evenly and work it 20 cm deep, at least 4 weeks before planting.', ['*' => [1000, 'kg', 'ha', 1, 0, 0, 'only if the soil test shows pH below 5.5']]),
+    'inoculant' => $m('Seed inoculant', 'fertiliser', 'Rhizobium bacteria for the crop', 'Wet the seed with sugar water, mix in the powder in the shade, and plant within hours.', ['soybeans' => [100, 'g', 'label', 1, 0, 0, 'for each 50 kg of seed'], 'peas' => [100, 'g', 'label', 1, 0, 0, 'for each 50 kg of seed']], ['care' => 'Keep it cool. Sun kills it.']),
+    'gypsum' => $m('Gypsum', 'fertiliser', 'Calcium sulphate', 'Spread in a band over the plants when pegs go into the soil.', ['groundnuts' => [150, 'kg', 'ha', 1, 0, 0, null]]),
+    'basal' => $m('Planting fertiliser', 'fertiliser', 'Compound fertiliser', 'Put it 5 cm below and beside the seed, never touching it. Cover with soil.', [
+        'maize' => [300, 'kg', 'ha', 1, 0, 0, 'Compound D'], 'soybeans' => [250, 'kg', 'ha', 1, 0, 0, 'Compound L'], 'wheat' => [400, 'kg', 'ha', 1, 0, 0, 'Compound D'], 'groundnuts' => [300, 'kg', 'ha', 1, 0, 0, 'Compound L'], 'sugar_beans' => [250, 'kg', 'ha', 1, 0, 0, 'Compound D'], 'sorghum' => [250, 'kg', 'ha', 1, 0, 0, 'Compound D'], 'tobacco' => [650, 'kg', 'ha', 1, 0, 0, 'Compound C'], 'cotton' => [300, 'kg', 'ha', 1, 0, 0, 'Compound L'],
+        'tomatoes' => [1200, 'kg', 'ha', 1, 0, 0, 'Compound B'], 'onions' => [1000, 'kg', 'ha', 1, 0, 0, 'Compound C'], 'cabbage' => [500, 'kg', 'ha', 1, 0, 0, 'Compound L'], 'leafy_greens' => [500, 'kg', 'ha', 1, 0, 0, 'Compound C'], 'potatoes' => [1000, 'kg', 'ha', 1, 0, 0, 'Compound S'], 'peppers' => [800, 'kg', 'ha', 1, 0, 0, 'Compound C'], 'butternut' => [600, 'kg', 'ha', 1, 0, 0, 'Compound C'], 'peas' => [300, 'kg', 'ha', 1, 0, 0, 'Compound D'], 'strawberry' => [800, 'kg', 'ha', 1, 0, 0, 'Compound C'],
+    ], ['care' => 'A soil test can cut this by half. Test before you buy.']),
+    'nitrogen' => $m('Top dressing with ammonium nitrate (AN)', 'fertiliser', 'Ammonium nitrate 34.5% nitrogen', 'Drop it 10 cm from the plants on moist soil, and cover it. Never on dry soil or wet leaves.', [
+        'maize' => [125, 'kg', 'ha', 1, 0, 0, null], 'wheat' => [175, 'kg', 'ha', 1, 0, 0, null], 'sorghum' => [200, 'kg', 'ha', 1, 0, 0, null], 'tobacco' => [125, 'kg', 'ha', 1, 0, 0, null], 'cotton' => [200, 'kg', 'ha', 1, 0, 0, null], 'sugar_beans' => [100, 'kg', 'ha', 1, 0, 0, null],
+        'tomatoes' => [150, 'kg', 'ha', 1, 0, 0, 'with 100 kg of potash (MOP)'], 'onions' => [150, 'kg', 'ha', 1, 0, 0, null], 'cabbage' => [100, 'kg', 'ha', 1, 0, 0, null], 'leafy_greens' => [100, 'kg', 'ha', 1, 7, 0, null], 'potatoes' => [150, 'kg', 'ha', 1, 0, 0, null], 'peppers' => [100, 'kg', 'ha', 1, 0, 0, null], 'butternut' => [100, 'kg', 'ha', 1, 0, 0, null], 'peas' => [50, 'kg', 'ha', 1, 0, 0, null], 'strawberry' => [50, 'kg', 'ha', 1, 0, 0, null],
+        'banana' => [60, 'g', 'tree', 1, 0, 0, 'with 100 g of potash (MOP)'],
+    ], ['care' => 'Lock it away. Animals that lick it die.']),
+    'tree-feed' => $m('Fruit tree fertiliser', 'fertiliser', 'Compound J or Z with nitrogen', 'Spread it under the edge of the leaves, not against the trunk, and water it in.', [
+        'citrus' => [800, 'g', 'tree', 1, 0, 0, 'Compound J, plus 200 g of AN. Half of this for trees under 4 years'], '*' => [300, 'g', 'tree', 1, 0, 0, 'Compound J. Half of this for trees under 4 years'],
+        'blueberry' => [40, 'g', 'tree', 1, 0, 0, 'ammonium sulphate. Never lime or nitrate fertiliser'],
+    ], ['usual' => true]),
+    'tree-compost' => $m('Compost and zinc feed', 'fertiliser', 'Compound Z with compost', 'Spread under the edge of the leaves with a bucket of ripe compost. Keep it off the trunk.', ['*' => [400, 'g', 'tree', 1, 0, 0, 'Compound Z']], ['usual' => true]),
+];

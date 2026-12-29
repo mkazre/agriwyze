@@ -1,0 +1,2 @@
+@php($lv = ['critical' => ['critical', 'Act now'], 'warning' => ['warning', 'Watch'], 'good' => ['good', 'Going well'], 'info' => ['', 'Good to know']][$x['level']])
+<li><div class="grow"><span class="tag {{ $lv[0] }}">{{ $lv[1] }}</span> <span class="small muted">{{ \App\Services\Insights::THEMES[$x['theme']][0] }}</span><h3>{{ $x['title'] }}</h3><p>{{ $x['why'] }}</p><p><strong>What to do:</strong> {{ $x['do'] }}</p></div><a class="btn sm alt" href="{{ $x['url'] }}">{{ $x['link'] }}</a></li>

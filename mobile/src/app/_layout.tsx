@@ -31,6 +31,11 @@ function Routes() {
         <Stack.Screen name="store/orders" options={{ title: 'My orders' }} />
         <Stack.Screen name="support/index" options={{ title: 'Help tickets' }} />
         <Stack.Screen name="support/[id]" options={{ title: 'Help ticket' }} />
+        <Stack.Screen name="health" options={{ title: 'Treatments and sprays' }} />
+        <Stack.Screen name="insights" options={{ title: 'Insights' }} />
+        <Stack.Screen name="builder/index" options={{ title: 'Farm builder' }} />
+        <Stack.Screen name="builder/[type]" options={{ title: 'Your design' }} />
+        <Stack.Screen name="information" options={{ title: 'About our information' }} />
         <Stack.Screen name="ask" options={{ title: 'Profit adviser' }} />
       </Stack.Protected>
       <Stack.Protected guard={state === 'choose'}><Stack.Screen name="choose" options={{ title: 'Your farms' }} /></Stack.Protected>

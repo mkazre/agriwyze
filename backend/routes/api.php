@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\ApiController as A;
+use App\Http\Controllers\BuilderController as Build;
 use App\Http\Controllers\CommunityController as Talk;
+use App\Http\Controllers\HealthController as Health;
+use App\Http\Controllers\InsightController as Insight;
 use App\Http\Controllers\GuideController as Guide;
 use App\Http\Controllers\HelpController as Help;
 use App\Http\Controllers\StartController as Start;
@@ -55,5 +58,14 @@ Route::middleware(['auth:sanctum', 'farm', 'throttle:240,1'])->group(function ()
     Route::get('scans', [A::class, 'scans']);
     Route::get('scans/{id}', [A::class, 'scanResult'])->whereNumber('id');
     Route::post('scans', [A::class, 'scan'])->middleware('throttle:12,1');
+    Route::post('scans/{id}/treat', [Health::class, 'treat'])->whereNumber('id')->middleware('area:production');
+    Route::get('health', [Health::class, 'index'])->middleware('area:production');
+    Route::post('health/{id}', [Health::class, 'answer'])->whereNumber('id')->middleware('area:production');
+    Route::get('insights', [Insight::class, 'index']);
+    Route::post('insights', [Insight::class, 'write'])->middleware('throttle:6,1');
+    Route::get('builder', [Build::class, 'index']);
+    Route::get('builder/{type}', [Build::class, 'show']);
+    Route::post('builder/{type}', [Build::class, 'save'])->middleware('throttle:20,1');
+    Route::get('information', [A::class, 'information']);
     Route::post('ask', [A::class, 'ask'])->middleware('throttle:12,1');
 });

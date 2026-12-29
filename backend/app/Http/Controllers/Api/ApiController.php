@@ -95,7 +95,8 @@ class ApiController extends Controller
         $user = request()->user();
         $access = app(Access::class);
         $journey = app(Journey::class);
-        $asked = ['doctor', 'advisor', 'community', 'community.post', 'feeding', 'feeding.plan', 'store', 'tools', 'devices', 'm.animals', 'm.animal-events', 'records', 'batches', 'finance.cash', 'help.chat', 'season', 'm.tasks', 'm.reminders'];
+        $asked = ['doctor', 'advisor', 'community', 'community.post', 'feeding', 'feeding.plan', 'store', 'tools', 'devices', 'm.animals', 'm.animal-events', 'records', 'batches', 'finance.cash', 'help.chat', 'season', 'm.tasks', 'm.reminders', 'health', 'insights', 'insights.ai', 'builder', 'builder.request'];
+        app(\App\Services\Programme::class)->ready();
 
         return [
             'farm' => $this->current->farm->only('id', 'name', 'region', 'currency', 'purpose', 'experience') + ['address' => Instance::shown($this->current->farm), 'onboarded' => (bool) $this->current->farm->onboarded_at, 'owner' => $this->current->role === 'owner'],
@@ -113,11 +114,14 @@ class ApiController extends Controller
             'accounts' => $finance ? Models\Account::where('active', true)->orderBy('code')->get(['id', 'code', 'name', 'type', 'group']) : [],
             'cycles' => Cycle::where('status', 'active')->latest('started_on')->get()->map(function ($c) use ($metrics, $finance, $hide) {
                 $def = $c->definition();
-                $kpis = $metrics->for($c)['kpis'];
+                $m = $metrics->for($c);
+                $kpis = $m['kpis'];
 
-                return $c->only('id', 'name', 'enterprise', 'quantity', 'hectares') + ['started_on' => $c->started_on->toDateString(), 'icon' => $def['icon'] ?? '', 'kind' => $def['name'] ?? '', 'doctor' => $def['doctor'] ?? 'plant', 'feeding' => FeedPlan::has($c->enterprise), 'fields' => $def['fields'] ?? [], 'kpis' => array_values($finance ? $kpis : array_diff_key($kpis, array_flip($hide)))];
+                return $c->only('id', 'name', 'enterprise', 'quantity', 'hectares') + ['started_on' => $c->started_on->toDateString(), 'icon' => $def['icon'] ?? '', 'kind' => $def['name'] ?? '', 'doctor' => $def['doctor'] ?? 'plant', 'feeding' => FeedPlan::has($c->enterprise), 'fields' => $def['fields'] ?? [], 'expect' => (object) \App\Support\Growth::today($c, $m['alive']), 'waits' => array_map(fn ($d) => $d?->toDateString(), $metrics->waits($c)), 'kpis' => array_values($finance ? $kpis : array_diff_key($kpis, array_flip($hide)))];
             }),
-            'tasks' => Models\Task::whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->take(100)->get()->map(fn ($t) => $t->only('id', 'title', 'instructions', 'priority', 'cycle_id') + ['due_on' => $t->due_on->toDateString()]),
+            'score' => app(\App\Services\Programme::class)->score(),
+            'insights' => $access->has('insights') ? array_slice(app(\App\Services\Insights::class)->all($finance), 0, 3) : [],
+            'tasks' => Models\Task::with('item')->whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->take(100)->get()->map(fn ($t) => $t->only('id', 'title', 'instructions', 'priority', 'cycle_id') + ['due_on' => $t->due_on->toDateString(), 'mode' => $t->item?->mode, 'uses' => collect($t->item?->uses)->map(fn ($k) => ['key' => $k, 'name' => config("medicines.{$k}.name")])->values()]),
             'alerts' => Models\Alert::whereNull('resolved_at')->latest()->take(20)->get(['id', 'title', 'body', 'level', 'created_at']),
             'reminders' => $this->current->allows('production') ? Models\Reminder::upcoming(14)->take(200)->values() : [],
             'season' => Season::month(today()->month, Cycle::where('status', 'active')->distinct()->pluck('enterprise')->all()),
@@ -136,7 +140,7 @@ class ApiController extends Controller
 
     public function enterprises(Access $access)
     {
-        return ['feeding' => array_keys(config('feeding.guides')), 'types' => collect(config('enterprises.types'))->filter(fn ($t, $k) => $access->has("farm.$k"))->map(fn ($t, $k) => ['key' => $k, 'name' => $t['name'], 'icon' => $t['icon'], 'group' => $t['group'], 'unit' => $t['unit'] ?? 'hectares', 'crop' => $t['engine'] === 'crop'])->values()];
+        return ['feeding' => array_keys(config('feeding.guides')), 'types' => collect(config('enterprises.types'))->filter(fn ($t, $k) => $access->has("farm.$k"))->map(fn ($t, $k) => ['key' => $k, 'name' => $t['name'], 'icon' => $t['icon'], 'group' => $t['group'], 'unit' => $t['unit'] ?? 'hectares', 'crop' => $t['engine'] === 'crop', 'aged' => $t['engine'] !== 'crop' && \App\Services\Programme::byAge($k), 'breeds' => config("breeds.{$k}", []), 'suits' => \App\Support\Place::suits($this->current->farm, $k)])->values()];
     }
 
     public function startCycle(Request $request, CycleMetrics $metrics)
@@ -144,6 +148,11 @@ class ApiController extends Controller
         abort_unless($this->current->allows('production'), 403, 'Your role cannot start a batch.');
 
         return response()->json(AdminController::startCycle($request->validate(AdminController::cycleRules()), $metrics)->only('id', 'name'), 201);
+    }
+
+    public function information()
+    {
+        return ['sources' => \App\Http\Controllers\SiteController::sources(), 'email' => Models\PlatformSetting::get('email')];
     }
 
     public function animal(string $code)
@@ -210,8 +219,8 @@ class ApiController extends Controller
                 AdminController::saveRecord(Cycle::findOrFail($d['cycle_id']), collect($d)->except('cycle_id')->all(), $uuid);
                 break;
             case 'task':
-                $d = $check(['task_id' => ['required', CurrentFarm::owns(Models\Task::class)]]);
-                Models\Task::whereKey($d['task_id'])->whereNull('completed_at')->update(['completed_at' => now(), 'completed_by' => auth()->id()]);
+                $d = $check(['task_id' => ['required', CurrentFarm::owns(Models\Task::class)]] + \App\Http\Controllers\HealthController::doneRules());
+                app(\App\Services\Programme::class)->complete(Models\Task::with('item')->findOrFail($d['task_id']), $d);
                 break;
             case 'reminder':
                 $d = $check(['reminder_id' => ['required', CurrentFarm::owns(Models\Reminder::class)], 'date' => 'required|date_format:Y-m-d']);
@@ -266,7 +275,18 @@ class ApiController extends Controller
 
     private function scanData(Diagnosis $d): array
     {
-        return $d->only('id', 'subject', 'species', 'status', 'error', 'result', 'review_status', 'confirmed_diagnosis') + ['created_at' => $d->created_at->toIso8601String()];
+        return $d->only('id', 'subject', 'species', 'status', 'error', 'result', 'review_status', 'confirmed_diagnosis') + ['created_at' => $d->created_at->toIso8601String(), 'treat' => $this->canTreat($d)];
+    }
+
+    /** What the "Start this treatment" form needs, or null when a scan is not linked to a batch or animal. */
+    private function canTreat(Diagnosis $d): ?array
+    {
+        $e = $d->status === 'done' && ($d->cycle_id || $d->animal_id) && ! ($d->result['notifiable'] ?? false) ? \App\Services\Doctor::enterprise($d) : null;
+        if (! $e || ! $this->current->allows('production') || ! app(Access::class)->has('health')) {
+            return null;
+        }
+
+        return ['crop' => config("enterprises.types.{$e}.engine") === 'crop', 'heads' => $d->animal_id ? 1 : $d->cycle?->alive(), 'kg' => $d->cycle ? \App\Support\Growth::weight($d->cycle) : null];
     }
 
     public function ask(Request $request, Advisor $advisor)

@@ -56,6 +56,11 @@ class HelpTest extends TestCase
                 $texts[] = $j['title'].'. '.$j['why'];
             }
         }
+        foreach (config('health') as $lines) {
+            foreach ($lines as $l) {
+                $texts[] = $l[1].'. '.$l[5];
+            }
+        }
         $texts = array_unique($texts);
         $without = array_values(array_filter($texts, fn ($t) => ! Help::find($t)));
         $this->assertSame([], $without);
@@ -118,7 +123,10 @@ class HelpTest extends TestCase
             }
         }
         $this->assertSame([], $files);
-        $this->actingAs($user)->get('/admin/feeding/dairy?heads=10')->assertOk()->assertDontSee('href="http', false)->assertSee('ILRI');
+        $this->actingAs($user)->get('/admin/feeding/dairy?heads=10')->assertOk()->assertDontSee('href="http', false)->assertDontSee('ILRI');
+        // Sources are named in one place only.
+        $this->get('/admin/information')->assertOk()->assertSee('ILRI')->assertDontSee('href="http', false);
+        $this->get('/information')->assertOk()->assertSee('ILRI');
     }
 
     public function test_the_app_grows_with_the_farmer_one_tool_at_a_time(): void

@@ -20,7 +20,7 @@ class CycleMetrics
         $harvested = (float) $cycle->harvests()->sum('quantity_kg');
         $lost = (float) $cycle->harvests()->sum('loss_kg');
         $end = $cycle->ended_on ?? today();
-        $age = max(0, (int) $cycle->started_on->diffInDays($end, false));
+        $age = $cycle->age($end);
         $dead = $r->sum('deaths');
         $alive = max(0, $cycle->quantity - $dead - $r->sum('culls'));
         $feed = $r->sum('feed_kg');
@@ -55,11 +55,11 @@ class CycleMetrics
             // Compare like with like: feed, birds and age on the day of the last weighing, not today.
             $then = $weighed ? $r->filter(fn ($d) => $d->date->lte($weighed->date)) : $r;
             $aliveThen = max(0, $cycle->quantity - $then->sum('deaths') - $then->sum('culls'));
-            $ageThen = $weighed ? (int) $cycle->started_on->diffInDays($weighed->date) : 0;
+            $ageThen = $weighed ? $cycle->age($weighed->date) : 0;
             $fcr = $weight ? $div($then->sum('feed_kg'), $aliveThen * $weight) : null;
             $add('fcr', 'Feed conversion', $fcr, 'kg feed/kg', $compare($fcr, $def['target_fcr'] ?? null), 'Target: '.($def['target_fcr'] ?? '-').' or lower');
             if ($engine === 'broiler' && $fcr && $ageThen && $cycle->quantity) {
-                $add('epef', 'Efficiency factor', round($aliveThen / $cycle->quantity * 100 * $weight / ($ageThen * $fcr) * 100), '', hint: 'European Production Efficiency Factor: higher is better');
+                $add('epef', 'Efficiency factor', round($aliveThen / $cycle->quantity * 100 * $weight / ($ageThen * $fcr) * 100), '', hint: 'Growth, feed and survival in one figure. Above 300 is very good');
             }
             $add('cost_head', 'Cost per live '.($engine === 'fish' ? 'fish' : 'bird'), $div($cost, $alive), 'money');
             $output = $liveKg;
@@ -121,16 +121,30 @@ class CycleMetrics
     public function schedule(Cycle $cycle): void
     {
         foreach ($cycle->definition()['tasks'] ?? [] as [$day, $title, $instructions]) {
-            Task::create(['cycle_id' => $cycle->id, 'title' => $title, 'instructions' => $instructions, 'due_on' => $cycle->started_on->copy()->addDays($day), 'priority' => $day <= 1 ? 'high' : 'normal']);
+            $due = $cycle->bornOn()->addDays($day);
+            // A batch that joins us late has these behind it. They must not show as missed work.
+            $before = $due->lt(today()->subDays(3)) || ($due->lt($cycle->started_on) && $cycle->start_age > 0);
+            Task::create(['cycle_id' => $cycle->id, 'title' => $title, 'instructions' => $instructions, 'due_on' => $due, 'priority' => $day <= 1 ? 'high' : 'normal'] + ($before ? ['completed_at' => now(), 'outcome' => 'before'] : []));
         }
     }
 
     /** Date from which everything in the cycle is clear of withdrawal periods, or null if already clear. */
     public function clearFrom(Cycle $cycle): ?\Illuminate\Support\Carbon
     {
-        $date = Treatment::where(fn ($q) => $q->where('cycle_id', $cycle->id)->orWhereHas('animal', fn ($a) => $a->where('cycle_id', $cycle->id)))
-            ->get()->map(fn ($t) => $t->date->copy()->addDays(max($t->withdrawal_days, $t->milk_egg_withdrawal_days)))->max();
+        return collect($this->waits($cycle))->filter()->max();
+    }
 
-        return $date && $date->isAfter(today()) ? $date : null;
+    /** @return array{meat: \Illuminate\Support\Carbon|null, milk: \Illuminate\Support\Carbon|null} "meat" is also the wait before a harvest, "milk" also eggs */
+    public function waits(Cycle $cycle): array
+    {
+        $all = Treatment::where(fn ($q) => $q->where('cycle_id', $cycle->id)->orWhereHas('animal', fn ($a) => $a->where('cycle_id', $cycle->id)))->get();
+        $last = function (string $days) use ($all) {
+            $d = $all->map(fn ($t) => $t->date->copy()->addDays($t->$days))->max();
+
+            return $d && $d->isAfter(today()) ? $d : null;
+        };
+        $fields = $cycle->definition()['fields'] ?? [];
+
+        return ['meat' => $last('withdrawal_days'), 'milk' => array_intersect(['eggs', 'milk_l'], $fields) ? $last('milk_egg_withdrawal_days') : null];
     }
 }

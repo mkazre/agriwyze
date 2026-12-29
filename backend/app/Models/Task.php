@@ -11,6 +11,11 @@ class Task extends FarmModel
         return $this->belongsTo(Cycle::class);
     }
 
+    public function item()
+    {
+        return $this->belongsTo(ProgrammeItem::class, 'programme_item_id');
+    }
+
     public function worker()
     {
         return $this->belongsTo(Worker::class);

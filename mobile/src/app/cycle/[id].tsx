@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { Help, Told } from '@/help';
+import { Pressable, View } from 'react-native';
+import { Help } from '@/help';
 import { day, today, useFarm } from '@/lib/farm';
-import { Button, C, Card, Field, Icon, Kpis, Note, num, Row, Screen, T, Tag } from '@/ui';
+import { Button, C, Card, Field, go, Icon, Kpis, Note, num, Row, Screen, T } from '@/ui';
+import { Job } from '@/ui-job';
 
 const LABELS: Record<string, string> = { deaths: 'Deaths', culls: 'Culled or sold', feed_kg: 'Feed (kg)', water_l: 'Water (L)', eggs: 'Eggs', eggs_broken: 'Broken eggs', milk_l: 'Milk (L)', avg_weight_kg: 'Average weight (kg)', temp_min: 'Lowest temperature (°C)', temp_max: 'Highest temperature (°C)', rain_mm: 'Rain (mm)' };
 
@@ -32,13 +33,15 @@ export default function CycleScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}><View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: C.leafL, alignItems: 'center', justifyContent: 'center' }}><Icon name={cycle.icon} size={30} color={C.leaf} /></View><View style={{ flex: 1 }}><T big>{cycle.name}</T><T soft>{cycle.kind}, {cycle.quantity ? `${cycle.quantity.toLocaleString('en-US')} at the start` : `${cycle.hectares} ha`}. Day {age}.</T></View></View>
+      {cycle.waits?.meat && <Note tone="warning">{`${cycle.doctor === 'plant' ? 'Do not harvest yet.' : 'Do not slaughter or sell for meat yet.'} The waiting time after a treatment ends on ${day(cycle.waits.meat)}.`}</Note>}
+      {cycle.waits?.milk && <Note tone="warning">{`Do not use or sell the ${cycle.enterprise === 'dairy' ? 'milk' : 'eggs'} yet. The waiting time ends on ${day(cycle.waits.milk)}.`}</Note>}
       <Kpis items={cycle.kpis} />
       {cycle.feeding && has('feeding') && <Button kind="alt" icon="book" title="Feeding plan" onPress={() => router.push({ pathname: '/feeding/[type]', params: { type: cycle.enterprise, cycle: String(id) } })} />}
-      {jobs.length > 0 && <Card title="Next jobs" icon="calendar">{jobs.map(t => <View key={t.id} style={{ gap: 6 }}><Told bold about={`${t.title}. ${t.instructions ?? ''}`} cycle={id}>{t.title}</Told>{!!t.instructions && <T soft>{t.instructions}</T>}<Row><Tag mid tone={t.due_on < today() ? 'critical' : t.due_on === today() ? 'warning' : 'plain'}>{t.due_on === today() ? 'Today' : day(t.due_on)}</Tag><Button kind="alt" icon="check" title="Done" onPress={() => void save('task', { task_id: t.id })} /></Row></View>)}</Card>}
+      {jobs.length > 0 && <Card title="Next jobs" icon="calendar">{jobs.map(t => <Job key={t.id} task={t} />)}{has('health') && can('production') && <Button kind="alt" icon="drop" title="Treatments and sprays" onPress={() => go('/health')} />}</Card>}
       {can('production') && has('records') && <Card title="Today's record" icon="check">
         <Row><T soft>Fill in what you know.</T><Help text="Daily record for this batch" cycle={id} /></Row>
         {message && <Note tone={message[0]}>{message[1]}</Note>}
-        {cycle.fields.map(f => <Field key={f} label={LABELS[f] ?? f} keyboardType={f.startsWith('temp') ? 'numbers-and-punctuation' : 'decimal-pad'} value={v[f] ?? ''} onChangeText={t => setV(x => ({ ...x, [f]: t }))} />)}
+        {cycle.fields.map(f => <View key={f} style={{ gap: 4 }}><Field label={LABELS[f] ?? f} keyboardType={f.startsWith('temp') ? 'numbers-and-punctuation' : 'decimal-pad'} value={v[f] ?? ''} onChangeText={t => setV(x => ({ ...x, [f]: t }))} />{cycle.expect?.[f] !== undefined && !v[f] && <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setV(x => ({ ...x, [f]: String(cycle.expect![f]) }))}><T soft>{`Expected today: ${cycle.expect[f]}. Tap to fill in.`}</T></Pressable>}</View>)}
         <Field label="Notes" value={v.notes ?? ''} onChangeText={t => setV(x => ({ ...x, notes: t }))} />
         <Button icon="check" title="Save record" onPress={() => void submit()} />
       </Card>}

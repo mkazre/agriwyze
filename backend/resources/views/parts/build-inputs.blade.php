@@ -1,0 +1,1 @@
+@foreach($plan['input'] as $k => $v)@if(is_array($v))@foreach($v as $kk => $vv)<input type="hidden" name="{{ $k }}[{{ $kk }}]" value="{{ $vv }}">@endforeach @else<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach

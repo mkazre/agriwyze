@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('agriwyze:daily', function (Billing $billing, Books $books, Store $store) {
     // Each job runs even if another one fails.
-    foreach (['subscriptions' => fn () => $billing->daily(), 'repeating invoices' => fn () => $books->repeatAll(), 'unpaid orders' => fn () => $store->lapse()] as $name => $job) {
+    foreach (['subscriptions' => fn () => $billing->daily(), 'repeating invoices' => fn () => $books->repeatAll(), 'unpaid orders' => fn () => $store->lapse(), 'treatment programmes' => fn () => app(\App\Services\Programme::class)->readyAll()] as $name => $job) {
         try {
             $job();
             $this->info("Done: {$name}");

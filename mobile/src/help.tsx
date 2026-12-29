@@ -90,7 +90,7 @@ export function AskAi({ about, cycle }: { about: string; cycle?: number }) {
         {error !== '' && <Note tone="critical">{error}</Note>}
         <Field label={log.length ? 'Ask more' : 'What is not clear?'} multiline maxLength={1000} value={q} onChangeText={setQ} placeholder="Ask in your own words" />
         <Button title={busy ? 'Thinking' : 'Ask'} busy={busy} disabled={!q.trim()} onPress={() => void ask()} />
-        <T soft>Your question and a short summary of the batch go to an outside AI service. AI can be wrong.</T>
+        <T soft>AI can be wrong. Check a big decision with someone you trust.</T>
       </Card>}
       {ticket || !chat ? <TicketForm about={about} thread={thread} first={log.length ? log[log.length - 1].q : q} /> : <Row><Button kind="alt" icon="mail" title="Ask our team instead" onPress={() => setTicket(true)} /></Row>}
     </>

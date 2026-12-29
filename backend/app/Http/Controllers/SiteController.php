@@ -43,6 +43,27 @@ class SiteController extends Controller
         return view('site.passport', ['cycle' => $cycle, 'farm' => $current->farm, 'def' => $cycle->definition(), 'clearFrom' => $metrics->clearFrom($cycle), 'treatments' => $cycle->treatments()->orderBy('date')->get(), 'harvests' => $cycle->harvests()->orderBy('date')->get(), 'records' => $cycle->dailyRecords()->count()]);
     }
 
+    /** Every source in one place, so that no other page has to name them. */
+    public static function sources(): array
+    {
+        $extra = [
+            'feeding' => fn () => collect(config('feeding.guides'))->pluck('sources')->flatten(1)->map(fn ($s) => $s[0])->push('Usual planning figures, where no local trial was found'),
+            'devices' => fn () => collect(config('devices.profiles'))->whereNotNull('source')->map(fn ($d) => $d['name'].': the maker\'s own manual or published format'),
+        ];
+
+        return array_map(fn ($s) => ['use' => $s['use'], 'list' => is_string($s['list']) ? $extra[$s['list']]()->unique()->values()->all() : $s['list']], config('sources'));
+    }
+
+    public function information()
+    {
+        return view('site.information', ['sources' => self::sources(), 'email' => \App\Models\PlatformSetting::get('email')]);
+    }
+
+    public function farmInformation()
+    {
+        return view('admin.information', ['sources' => self::sources(), 'email' => \App\Models\PlatformSetting::get('email')]);
+    }
+
     public function lead(Request $request)
     {
         Lead::create($request->validate(['name' => 'required|string|max:120', 'contact' => 'required|string|max:190', 'farming' => 'nullable|string|max:190']));

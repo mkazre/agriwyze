@@ -1,4 +1,4 @@
 <div class="row" role="navigation" aria-label="Months">@foreach(range(1, 12) as $n)<a class="btn sm {{ $n === $m['month'] ? '' : 'alt' }}" href="{{ $base }}/{{ $n }}{{ request()->boolean('all') ? '?all=1' : '' }}" @if($n === $m['month']) aria-current="page" @endif>{{ \Illuminate\Support\Carbon::create(2026, $n, 1)->format('M') }}</a>@endforeach</div>
 <div class="card"><h2>{{ $m['title'] }}: {{ lcfirst($m['name']) }}</h2><p>{{ $m['weather'] }}</p>
 <ul class="list">@forelse($m['jobs'] as $j)<li><div><strong>{{ $j['title'] }}</strong> {{ $base === '/admin/season' ? help($j['title'].'. '.$j['why']) : '' }}<div>{{ $j['why'] }}</div></div><span class="small muted" style="text-align:right;max-width:34%">{{ $j['for'] }}</span></li>@empty<li class="muted">No special jobs for what you farm this month.</li>@endforelse</ul></div>
-<p class="small muted">Dates suit most of the Highveld. Hot, dry areas start later and finish sooner. Follow your extension officer's local dates and the season's rainfall forecast.</p>
+<p class="small muted">Hot, dry areas start later and finish sooner. Let the first good rains decide your planting day.</p>

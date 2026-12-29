@@ -23,6 +23,7 @@ export default function More() {
         <Line icon="mail" title="Help tickets" about="Ask our team anything. A person answers." badge={farm?.answers ? 'New answer' : undefined} onPress={() => go('/support')} />
         <Line icon="flag" title="Getting started" about="Your setup steps and how much you see" onPress={() => go('/setup')} />
         <Line icon="sun" title="Guided tour" about="A short walk through every tool" onPress={() => go('/tour')} />
+        <Line icon="book" title="About our information" about="Where our figures come from, and how your data is used" onPress={() => go('/information')} />
       </Card>
       {farm?.user && <Card title={farm.farm.name} icon="home">
         <T soft>{farm.plan.name ? `${farm.plan.name} package. ${ends}` : ''}</T>

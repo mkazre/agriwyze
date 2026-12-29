@@ -52,7 +52,7 @@ class FeedPlan
     public static function forCycle(Cycle $cycle): array
     {
         $alive = max(1, $cycle->quantity - (int) $cycle->dailyRecords()->sum('deaths') - (int) $cycle->dailyRecords()->sum('culls'));
-        $age = $cycle->started_on->diffInDays(today(), false);
+        $age = $cycle->age();
         $stage = collect(config("feeding.guides.{$cycle->enterprise}.ages", []))->filter(fn ($day) => $day <= max(0, $age))->keys()->last();
 
         $saved = array_diff_key($cycle->feed_plan ?? [], array_flip(['season', 'made_on', ...($stage ? ['stage', 'heads'] : [])]));
@@ -104,7 +104,7 @@ class FeedPlan
                 $key === 'nursing' && $type === 'pigs' => 25,
                 default => $s['weight'] / 10 + ($type === 'dairy' && $key === 'milking' ? 1.5 * $milk : 0),
             };
-            $groups[$key] = ['name' => $s['name'], 'count' => $n, 'days' => $days, 'basis' => $s['basis'], 'why' => $s['why'], 'feeds' => $lines, 'water_each' => round($water, 2), 'water_daily' => round($water * $n)];
+            $groups[$key] = ['name' => $s['name'], 'count' => $n, 'days' => $days, 'why' => $s['why'], 'feeds' => $lines, 'water_each' => round($water, 2), 'water_daily' => round($water * $n)];
         }
         foreach ($buy as &$b) {
             $b['cost'] = round($b['kg'] * $b['price'], 2);
@@ -117,9 +117,8 @@ class FeedPlan
             'type' => $type, 'animal' => config("enterprises.types.{$type}.name"), 'season' => $season, 'heads' => $heads, 'milk' => $milk, 'fish_g' => $grams, 'ask' => $guide['ask'] ?? null,
             'phases' => $phases, 'days' => $phases ? array_sum(array_column($guide['stages'], 'days')) : 30,
             'groups' => $groups, 'times' => $guide['times'], 'buy' => $buy, 'cost' => round(array_sum(array_column($buy, 'cost')), 2),
-            'never' => $guide['never'], 'save' => $guide['save'], 'sources' => $guide['sources'],
+            'never' => $guide['never'], 'save' => $guide['save'], 
             'mixes' => array_map(self::mix(...), $guide['mixes']), 'mix_steps' => $guide['mixes'] ? config('feeding.mix_steps') : [],
-            'check' => collect($groups)->contains('basis', 'typical'),
         ];
     }
 
@@ -142,7 +141,7 @@ class FeedPlan
             $amounts = collect($plan['groups'])->where('count', '>', 0)->map(fn ($g) => $g['name'].' ('.$g['count'].'): '.collect($g['feeds'])->reject(fn ($f) => $f['grazed'])->map(fn ($f) => $f['name'].' '.self::amount($f['daily'], $f['unit']).' a day')->implode(', '))->filter(fn ($t) => ! str_ends_with($t, ': '))->implode("\n");
             if ($plan['phases']) {
                 // Each phase has its own amounts, starting from the day the batch started.
-                $from = $cycle->started_on->copy();
+                $from = $cycle->bornOn();
                 foreach ($plan['groups'] as $g) {
                     $to = $from->copy()->addDays($g['days'] - 1);
                     if ($to->gte(today())) {
@@ -157,7 +156,7 @@ class FeedPlan
             // Amounts change with the season, so these stop when it does and the farmer is asked to renew.
             $end = $this->seasonEnd($plan['season']);
             // Young birds move to the next feed at a set age.
-            $next = collect(config("feeding.guides.{$plan['type']}.ages", []))->map(fn ($day) => $cycle->started_on->copy()->addDays($day - 1))->filter(fn ($d) => $d->gt(today()))->min();
+            $next = collect(config("feeding.guides.{$plan['type']}.ages", []))->map(fn ($day) => $cycle->bornOn()->addDays($day - 1))->filter(fn ($d) => $d->gt(today()))->min();
             $end = $next ? $end->min($next) : $end;
             $this->remind($cycle, $plan['times'], $amounts, today(), $end->copy());
             Reminder::create(['cycle_id' => $cycle->id, 'title' => $cycle->name.': make the next feeding plan', 'details' => 'The season or the age of your animals has changed, so the amounts change too. Open the feeding guide and save a new plan. Change feed slowly.', 'time' => '07:00', 'repeat' => 'once', 'starts_on' => $end, 'source' => 'feeding']);

@@ -34,14 +34,18 @@ class AdminController extends Controller
     {
         $finance = $this->current->allows('finance');
 
+        $programme = app(\App\Services\Programme::class);
+        $programme->ready();
+
         return view('admin.dashboard', [
+            'score' => $programme->score(), 'insights' => array_slice(app(\App\Services\Insights::class)->all($finance), 0, 3),
             'finance' => $finance,
             'month' => $finance ? $reports->profitAndLoss(now()->startOfMonth()->toDateString(), null) : null,
             'cash' => $finance ? $reports->balances(null, null)->where('group', 'cash')->sum('balance') : null,
             'owed' => $finance ? $reports->aged('sale')->sum('total') : null,
             'monthly' => $finance ? $reports->monthly() : null,
             'cycles' => Cycle::where('status', 'active')->latest('started_on')->take(6)->get()->map(fn ($c) => [$c, $metrics->for($c)]),
-            'tasks' => Models\Task::with('cycle')->whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(7))->orderBy('due_on')->take(10)->get(),
+            'tasks' => Models\Task::with(['cycle', 'item.cycle'])->whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(7))->orderBy('due_on')->orderByRaw("priority = 'high' DESC")->take(60)->get(),
             'reminders' => Models\Reminder::upcoming(1),
             'season' => \App\Services\Season::month(today()->month, Cycle::where('status', 'active')->distinct()->pluck('enterprise')->all()),
             'alerts' => Models\Alert::whereNull('resolved_at')->latest()->take(6)->get(),
@@ -54,7 +58,7 @@ class AdminController extends Controller
     {
         $counts = Cycle::where('status', 'active')->selectRaw('enterprise, COUNT(*) AS n')->groupBy('enterprise')->pluck('n', 'enterprise');
 
-        return view('admin.enterprises', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'counts' => $counts]);
+        return view('admin.enterprises', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'counts' => $counts, 'suits' => collect(config('enterprises.types'))->map(fn ($t, $k) => \App\Support\Place::suits($this->current->farm, $k)), 'place' => \App\Support\Place::of($this->current->farm)]);
     }
 
     public function enterprise(string $type, Reports $reports, CycleMetrics $metrics)
@@ -64,7 +68,8 @@ class AdminController extends Controller
 
         return view('admin.enterprise', compact('type', 'def', 'cycles') + [
             'compare' => $cycles->take(8)->map(fn ($c) => [$c, $metrics->for($c)]),
-            'plots' => Models\Plot::orderBy('name')->get(),
+            'plots' => Models\Plot::orderBy('name')->get(), 'suits' => \App\Support\Place::suits($this->current->farm, $type), 'place' => \App\Support\Place::of($this->current->farm),
+            'aged' => $def['engine'] !== 'crop' && \App\Services\Programme::byAge($type), 'programme' => app(\App\Services\Programme::class)->preview($type)->whereNull('off'),
             'animals' => in_array($def['engine'], ['herd', 'dairy'], true) ? Models\Animal::whereIn('cycle_id', $cycles->pluck('id'))->where('status', 'active')->count() : null,
         ]);
     }
@@ -90,7 +95,7 @@ class AdminController extends Controller
         return [
             'enterprise' => ['required', Rule::in(array_keys(config('enterprises.types'))), self::inPackage('farm.')], 'name' => 'required|string|max:120', 'started_on' => 'required|date',
             'quantity' => ['nullable', 'integer', 'min:0', 'max:10000000', self::sizeLimit('batch_size')], 'hectares' => 'nullable|numeric|min:0|max:1000000', 'plot_id' => ['nullable', CurrentFarm::owns(Models\Plot::class)],
-            'breed_variety' => 'nullable|string|max:120', 'target_price' => 'nullable|numeric|min:0',
+            'start_age' => 'nullable|integer|between:0,2000', 'breed_variety' => 'nullable|string|max:120', 'target_price' => 'nullable|numeric|min:0',
         ];
     }
 
@@ -99,12 +104,15 @@ class AdminController extends Controller
         return DB::transaction(function () use ($data, $metrics) {
             $def = config("enterprises.types.{$data['enterprise']}");
             $data['quantity'] = $data['quantity'] ?? 0;
+            $data['start_age'] = \App\Services\Programme::byAge($data['enterprise']) && $def['engine'] !== 'crop' ? (int) ($data['start_age'] ?? 0) : 0;
             $cycle = Cycle::create($data + [
                 'status' => 'active',
-                'expected_end_on' => $def['days'] ? \Illuminate\Support\Carbon::parse($data['started_on'])->addDays($def['days']) : null,
+                'expected_end_on' => $def['days'] ? \Illuminate\Support\Carbon::parse($data['started_on'])->addDays(max(1, $def['days'] - $data['start_age'])) : null,
                 'target_yield' => isset($def['target_yield_ha'], $data['hectares']) ? $def['target_yield_ha'] * $data['hectares'] : null,
             ]);
             app(Access::class)->without(fn () => $metrics->schedule($cycle));
+            app(\App\Services\Programme::class)->build($cycle);
+            app(\App\Services\Start::class)->feeding($cycle);
 
             return $cycle;
         });
@@ -115,7 +123,7 @@ class AdminController extends Controller
         $this->can('production');
         $cycle = self::startCycle($request->validate(self::cycleRules()), $metrics);
 
-        return redirect("/admin/cycles/{$cycle->id}")->with('ok', 'Started. Your task calendar is ready.');
+        return redirect("/admin/cycles/{$cycle->id}")->with('ok', 'Started. Your jobs, treatments and feeding times are on your list.');
     }
 
     public function cycle(int $id, CycleMetrics $metrics)
@@ -126,8 +134,8 @@ class AdminController extends Controller
 
         return view('admin.cycle', [
             'cycle' => $cycle, 'def' => $cycle->definition(), 'm' => $actual, 'finance' => $this->current->allows('finance'),
-            'records' => $cycle->dailyRecords()->latest('date')->take(14)->get(), 'tasks' => $cycle->tasks()->orderByRaw('completed_at IS NOT NULL')->orderBy('due_on')->get(),
-            'clearFrom' => $metrics->clearFrom($cycle), 'treatments' => $cycle->treatments()->latest('date')->take(8)->get(),
+            'records' => $cycle->dailyRecords()->latest('date')->take(14)->get(), 'tasks' => $cycle->tasks()->with('item.cycle')->orderByRaw('completed_at IS NOT NULL')->orderBy('due_on')->get(),
+            'waits' => $metrics->waits($cycle), 'expect' => \App\Support\Growth::today($cycle, $actual['alive']), 'treatments' => $cycle->treatments()->latest('date')->take(8)->get(),
             'budget' => $cycle->budgets()->with('account')->get()->map(fn ($b) => [$b->account->name, $b->amount, $spent[$b->account_id]->amount ?? 0]),
             'feeds' => Models\Item::where('category', 'feed')->orderBy('name')->get(), 'diagnoses' => Diagnosis::where('cycle_id', $id)->latest()->take(5)->get(),
         ]);
@@ -170,6 +178,10 @@ class AdminController extends Controller
             $data['ended_on'] = null;
         }
         $cycle->update($data);
+        if ($cycle->wasChanged('status')) {
+            // A closed batch needs no more reminders.
+            $cycle->programme()->with('cycle')->get()->each(fn ($i) => app(\App\Services\Programme::class)->open($i));
+        }
 
         return back()->with('ok', 'Updated.');
     }
@@ -188,14 +200,6 @@ class AdminController extends Controller
         }
 
         return back()->with('ok', "{$i} dipping days added.");
-    }
-
-    public function completeTask(int $id)
-    {
-        $task = Models\Task::findOrFail($id);
-        $task->update($task->completed_at ? ['completed_at' => null, 'completed_by' => null] : ['completed_at' => now(), 'completed_by' => auth()->id()]);
-
-        return back();
     }
 
     public function resolveAlert(int $id)
@@ -450,7 +454,13 @@ class AdminController extends Controller
     public function saveSettings(Request $request)
     {
         $this->can('settings');
-        $this->current->farm->update($request->validate(['name' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'hectares' => ['nullable', 'numeric', 'min:0', self::sizeLimit('hectares')], 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180', 'books_locked_until' => 'nullable|date', 'purpose' => ['sometimes', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['sometimes', Rule::in(array_keys(config('farm.experience')))]]));
+        $this->current->farm->update($request->validate(['name' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'zone' => ['sometimes', 'nullable', Rule::in(array_keys(config('places.zones')))], 'hectares' => ['nullable', 'numeric', 'min:0', self::sizeLimit('hectares')], 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180', 'books_locked_until' => 'nullable|date', 'purpose' => ['sometimes', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['sometimes', Rule::in(array_keys(config('farm.experience')))]]));
+
+        // A new district, without a region chosen by hand, gets the region it lies in.
+        $farm = $this->current->farm;
+        if ($farm->wasChanged('region') && ! $farm->wasChanged('zone') && ($zone = \App\Support\Place::zone($farm->region))) {
+            $farm->update(['zone' => $zone]);
+        }
 
         return back()->with('ok', 'Settings saved.');
     }

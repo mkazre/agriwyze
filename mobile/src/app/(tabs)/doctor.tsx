@@ -6,7 +6,7 @@ import { api, day, newId, useFarm } from '@/lib/farm';
 import { photoPart } from '@/lib/photo';
 import { pickPhotos } from '@/lib/pick';
 import type { Scan } from '@/lib/scan';
-import { Button, Card, Choice, Field, Note, Row, Screen, T, Tag } from '@/ui';
+import { DataLink, Button, Card, Choice, Field, Note, Row, Screen, T, Tag } from '@/ui';
 
 const MAX = 4;
 
@@ -69,7 +69,7 @@ export default function Doctor() {
         {photos.length < MAX && <Row><Button icon="camera" title="Take photo" onPress={() => void add(true)} /><Button kind="alt" icon="image" title="Choose photos" onPress={() => void add(false)} /></Row>}
         <Field label="What have you noticed?" multiline placeholder="When it started, how many are affected, what changed" value={symptoms} onChangeText={setSymptoms} />
         <Button title={busy ? 'Sending photos' : 'Diagnose'} busy={busy} disabled={!photos.length || !species.trim()} onPress={() => void send()} />
-        <T soft>Guidance only, not a veterinary or laboratory diagnosis. Photos and linked farm records are sent to an outside AI service.</T>
+        <T soft>The Doctor helps you act fast. It does not replace a vet or a laboratory.</T><DataLink />
       </Card>
       {scans.length > 0 && <Card title="Recent scans">{scans.map(x => <Pressable key={x.id} accessibilityRole="button" onPress={() => router.push(`/scan/${x.id}`)} style={{ gap: 4, paddingVertical: 6 }}><T bold>{x.result?.diagnosis ?? (x.status === 'failed' ? 'Did not finish' : 'Examining')}</T><Row><T soft>{x.species}, {day(x.created_at)}</T>{x.result?.urgency === 'emergency' && <Tag tone="critical">Emergency</Tag>}</Row></Pressable>)}</Card>}
     </Screen>

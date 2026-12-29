@@ -3,6 +3,9 @@
 use App\Http\Controllers\AdminController as Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController as Billing;
+use App\Http\Controllers\BuilderController as Build;
+use App\Http\Controllers\HealthController as Health;
+use App\Http\Controllers\InsightController as Insight;
 use App\Http\Controllers\HelpController as Help;
 use App\Http\Controllers\PlatformController as Hq;
 use App\Http\Controllers\StartController as Start;
@@ -24,6 +27,9 @@ Route::post('pay/{reference}', [Billing::class, 'start'])->where('reference', 'A
 Route::post('pay/paynow', [Billing::class, 'paynow'])->middleware('throttle:120,1');
 Route::get('enter', [AuthController::class, 'arrive'])->middleware('throttle:30,1');
 Route::get('features', [Site::class, 'features']);
+Route::get('information', [Site::class, 'information']);
+Route::get('builder', [Build::class, 'publicIndex']);
+Route::get('builder/{type}', [Build::class, 'publicShow'])->middleware('throttle:60,1');
 Route::get('tools/{key}', [Site::class, 'tool']);
 Route::post('explain', [Help::class, 'explain'])->middleware('throttle:60,1');
 Route::get('feeding/{type?}', [Guide::class, 'publicFeeding']);
@@ -77,6 +83,9 @@ Route::prefix('platform')->middleware(['auth', 'super'])->group(function () {
     Route::get('tickets/{id}', [Support::class, 'read'])->whereNumber('id');
     Route::post('tickets/{id}', [Support::class, 'answer'])->whereNumber('id');
     Route::get('tickets/{id}/photo/{message}', [Support::class, 'staffPhoto'])->whereNumber(['id', 'message']);
+    Route::get('builds', [Build::class, 'requests']);
+    Route::get('builds/{id}', [Build::class, 'request'])->whereNumber('id');
+    Route::post('builds/{id}', [Build::class, 'answer'])->whereNumber('id');
     Route::get('reports', [Hq::class, 'reports']);
     Route::post('reports/{target}/{id}/{action}', [Hq::class, 'moderate'])->whereIn('target', ['post', 'comment'])->whereNumber('id')->whereIn('action', ['hide', 'restore']);
     Route::get('settings', [Hq::class, 'settings']);
@@ -117,7 +126,24 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
     Route::post('cycles/{id}', [Admin::class, 'updateCycle'])->whereNumber('id');
     Route::post('cycles/{id}/record', [Admin::class, 'record'])->whereNumber('id');
     Route::post('cycles/{id}/dip-plan', [Admin::class, 'dipPlan'])->whereNumber('id');
-    Route::post('tasks/{id}/done', [Admin::class, 'completeTask'])->whereNumber('id')->middleware('area:production');
+    Route::post('tasks/{id}/done', [Health::class, 'done'])->whereNumber('id')->middleware('area:production');
+    Route::middleware('area:production')->group(function () {
+        Route::get('health', [Health::class, 'index']);
+        Route::post('health', [Health::class, 'add']);
+        Route::get('health/{id}', [Health::class, 'show'])->whereNumber('id');
+        Route::post('health/{id}', [Health::class, 'save'])->whereNumber('id');
+    });
+    Route::post('doctor/{id}/treat', [Health::class, 'treat'])->whereNumber('id')->middleware('area:production');
+    Route::get('insights', [Insight::class, 'index']);
+    Route::post('insights', [Insight::class, 'write'])->middleware('throttle:6,1');
+    Route::get('insights/{id}', [Insight::class, 'show'])->whereNumber('id');
+    Route::post('insights/{id}/plan', [Insight::class, 'plan'])->whereNumber('id')->middleware('area:production');
+    Route::get('builder', [Build::class, 'index']);
+    Route::get('builder/{type}', [Build::class, 'show']);
+    Route::post('builder/{type}', [Build::class, 'save'])->middleware('throttle:20,1');
+    Route::get('designs/{id}', [Build::class, 'design'])->whereNumber('id');
+    Route::post('designs/{id}', [Build::class, 'act'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::get('information', [Site::class, 'farmInformation']);
     Route::post('alerts/{id}/resolve', [Admin::class, 'resolveAlert'])->whereNumber('id');
 
     Route::get('feeding/{type?}', [Guide::class, 'feeding']);
@@ -193,6 +219,7 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
     });
 
     Route::get('m/{key}', [Module::class, 'index']);
+    Route::post('m/{key}/suggested', [Module::class, 'suggested']);
     Route::get('m/{key}/export', [Module::class, 'export']);
     Route::get('m/{key}/new', [Module::class, 'form']);
     Route::get('m/{key}/{id}', [Module::class, 'form'])->whereNumber('id');

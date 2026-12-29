@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AnimalEvent;
 use App\Models\Diagnosis;
 use App\Models\Reading;
+use App\Support\Medicine;
 use Illuminate\Support\Facades\Storage;
 
 /** Photo diagnosis for plants and animals. */
@@ -24,8 +25,9 @@ How to assess:
 
 How to advise:
 - Order the actions: what to do in the next hour, today, and this week. Start with isolation, water, shade and hygiene where relevant.
-- Name treatments by active ingredient, not brand. Do not give a dose for prescription medicines, antibiotics or injections: say the vet must set it. For pesticides, tell the farmer to follow the registered label for that crop, and name protective clothing.
-- State that a withdrawal or pre-harvest period applies whenever a medicine or chemical is suggested.
+- Suggest treatments from the list "Medicines and sprays we hold doses for", and put its key in "medicine". Put the best first choice at the top, at most four. Use "other" only when nothing on the list fits, or for a treatment without a product, such as better ventilation.
+- Never write a dose, a mixing rate, a number of days or a waiting period anywhere in your answer. The app adds the right ones from its own table. Name treatments by active ingredient, not brand.
+- In "how", say when to choose this treatment and what the farmer should see improve. Do not suggest a medicine for a disease it does not work on, such as an antibiotic for a virus.
 - Prefer low-cost options that work and are available locally, and say when treatment costs more than it saves.
 - Set notifiable to true if a disease that must be reported to state veterinary or plant health services is reasonably possible, even when it is not the most likely cause. Then tell the farmer not to move or sell animals, meat or plant material.
 - Fill human_risk if people can catch it or be harmed.
@@ -42,12 +44,51 @@ TXT;
         }
         $content[] = ['type' => 'text', 'text' => $this->context($d)];
 
-        return $this->applySafety($this->claude->json('doctor', self::SYSTEM, $content, self::schema()));
+        $e = self::enterprise($d);
+
+        return $this->applySafety($this->claude->json('doctor', self::SYSTEM, $content, self::schema($e)), $e);
     }
 
-    /** Rules that hold whatever the model answers. */
-    public function applySafety(array $r): array
+    /** The enterprise a scan is about: from its batch, its animal, or what the farmer typed. */
+    public static function enterprise(Diagnosis $d): ?string
     {
+        if ($d->cycle) {
+            return $d->cycle->enterprise;
+        }
+        $said = strtolower(trim(($d->animal?->species ?? '').' '.$d->species));
+        $words = ['layers' => 'layer|laying', 'broilers' => 'broiler', 'turkeys' => 'turkey', 'roadrunners' => 'chicken|chick|hen|rooster|poultry|roadrunner', 'dairy' => 'dairy', 'beef' => 'cattle|cow|bull|calf|heifer|steer|beef', 'goats' => 'goat', 'sheep' => 'sheep|lamb|ewe', 'pigs' => 'pig|piglet|sow|boar', 'rabbits' => 'rabbit', 'fish' => 'fish|tilapia|bream', 'bees' => 'bee|hive'];
+        foreach ($words as $e => $w) {
+            if (config("enterprises.types.{$e}") && preg_match("/\b({$w})s?\b/", $said)) {
+                return $e;
+            }
+        }
+        foreach (config('enterprises.types') as $k => $t) {
+            $name = \Illuminate\Support\Str::singular(strtolower(preg_replace('/[ ,(].*/', '', $t['name'])));
+            if (strlen($name) > 2 && $said !== '' && ($t['engine'] ?? '') === 'crop' && (str_contains($said, \Illuminate\Support\Str::singular(str_replace('_', ' ', $k))) || str_contains($said, $name))) {
+                return $k;
+            }
+        }
+
+        return null;
+    }
+
+    /** Rules that hold whatever the model answers. Doses come from our table, never from the model. */
+    public function applySafety(array $r, ?string $enterprise = null): array
+    {
+        $r['treatments'] = array_values(array_filter(array_map(function ($t) use ($enterprise) {
+            $key = $t['medicine'] ?? 'other';
+            $m = Medicine::find($key);
+            if (! $m) {
+                return ['medicine' => null] + $t;
+            }
+            $w = $enterprise ? Medicine::work($key, $enterprise) : null;
+            if ($enterprise && ! $w) {
+                return null; // not made for this animal or crop
+            }
+
+            return array_merge($t, ['name' => $m['name'], 'active_ingredient' => $m['active'], 'needs_vet' => $m['vet'] || $t['needs_vet'], 'dose' => $w['rate'] ?? null, 'days' => $w['days'] ?? null,
+                'withdrawal' => $w['wait'] ?? 'Read the waiting time on the label.', 'note' => $w['note'] ?? null, 'give' => $m['how'], 'care' => $m['care'], 'table' => $w['table'] ?? []]);
+        }, $r['treatments'])));
         $names = strtolower($r['diagnosis'].' '.implode(' ', array_column($r['alternatives'], 'name')));
         foreach (config('farm.notifiable') as $disease) {
             if (str_contains($names, $disease)) {
@@ -73,7 +114,7 @@ TXT;
     {
         $facts = ['Subject' => $d->subject, 'Species or crop' => $d->species, 'Date' => $d->created_at->format('j M Y'), 'Location' => trim(($d->farm->region ?? '').' '.$d->farm->country)];
         if ($c = $d->cycle) {
-            $facts['Group'] = "{$c->name}, day ".(int) $c->started_on->diffInDays($d->created_at).($c->breed_variety ? ", {$c->breed_variety}" : '').", {$c->quantity} head, {$c->hectares} ha";
+            $facts['Group'] = "{$c->name}, day ".$c->age($d->created_at).($c->breed_variety ? ", {$c->breed_variety}" : '').", {$c->quantity} head, {$c->hectares} ha";
             $facts['Last 7 daily records'] = $c->dailyRecords()->latest('date')->take(7)->get(['date', 'deaths', 'culls', 'feed_kg', 'water_l', 'eggs', 'milk_l', 'temp_min', 'temp_max', 'rain_mm', 'notes'])->toJson();
             $facts['Recent treatments'] = $c->treatments()->latest('date')->take(5)->get(['date', 'kind', 'product', 'reason'])->toJson();
             $facts['Recent sensor readings'] = Reading::where('cycle_id', $c->id)->where('quality', 'measured')->latest('recorded_at')->take(12)->get(['metric', 'value', 'recorded_at'])->toJson();
@@ -86,12 +127,14 @@ TXT;
         if ($p = $d->previous?->result) {
             $facts['Previous scan'] = $d->previous->created_at->format('j M Y').": {$p['diagnosis']} ({$p['severity']}). Say in progress whether it is better, the same or worse.";
         }
+        $e = self::enterprise($d);
+        $facts['Medicines and sprays we hold doses for'] = collect($e ? Medicine::forEnterprise($e) : config('medicines'))->map(fn ($m, $k) => "{$k} = {$m['name']} ({$m['active']})".($m['vet'] ? ', vet only' : ''))->implode('; ');
         $facts['What the farmer noticed'] = $d->symptoms ?: 'Nothing written';
 
         return collect($facts)->map(fn ($v, $k) => "{$k}: {$v}")->implode("\n")."\n\nAssess the photos.";
     }
 
-    public static function schema(): array
+    public static function schema(?string $enterprise = null): array
     {
         $s = ['type' => 'string'];
         $list = ['type' => 'array', 'items' => $s];
@@ -112,7 +155,7 @@ TXT;
             'actions_now' => $list,
             'actions_today' => $list,
             'actions_week' => $list,
-            'treatments' => ['type' => 'array', 'items' => $obj(['name' => $s, 'active_ingredient' => $s, 'how' => $s, 'needs_vet' => ['type' => 'boolean'], 'withdrawal' => $s, 'relative_cost' => $enum('free', 'low', 'medium', 'high')])],
+            'treatments' => ['type' => 'array', 'items' => $obj(['medicine' => $enum('other', ...array_keys($enterprise ? Medicine::forEnterprise($enterprise) : config('medicines'))), 'name' => $s, 'active_ingredient' => $s, 'how' => $s, 'needs_vet' => ['type' => 'boolean'], 'relative_cost' => $enum('free', 'low', 'medium', 'high')])],
             'confirm_with' => $s,
             'contagious' => ['type' => 'boolean'],
             'notifiable' => ['type' => 'boolean'],

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TicketForm } from '@/help';
 import { api, ApiError } from '@/lib/farm';
-import { Button, Card, Field, Note, Screen, T } from '@/ui';
+import { Button, Card, DataLink, Field, Note, Screen, T } from '@/ui';
 
 export default function Ask() {
   const [q, setQ] = useState('');
@@ -16,7 +16,7 @@ export default function Ask() {
   };
   return (
     <Screen>
-      <Card title="Ask Agriwyze AI about your farm" icon="chart">{error !== '' && <Note tone="critical">{error}</Note>}<Field label="Question" multiline value={q} onChangeText={setQ} placeholder="Which batch made the most money, and why?" /><Button title={busy ? 'Reading your books' : 'Ask'} busy={busy} disabled={!q.trim()} onPress={() => void ask()} /><T soft>Uses your own accounts and records. A summary is sent to an outside AI service.</T></Card>
+      <Card title="Ask Agriwyze AI about your farm" icon="chart">{error !== '' && <Note tone="critical">{error}</Note>}<Field label="Question" multiline value={q} onChangeText={setQ} placeholder="Which batch made the most money, and why?" /><Button title={busy ? 'Reading your books' : 'Ask'} busy={busy} disabled={!q.trim()} onPress={() => void ask()} /><T soft>Uses your own accounts and records.</T><DataLink /></Card>
       {offer && <TicketForm first={q} />}
       {log.map((x, i) => <Card key={log.length - i} title={x.q}><T>{x.a}</T></Card>)}
     </Screen>

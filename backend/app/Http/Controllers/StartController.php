@@ -37,7 +37,7 @@ class StartController extends Controller
     public static function welcomeRules(): array
     {
         return ['purpose' => ['required', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['required', Rule::in(array_keys(config('farm.experience')))], 'region' => 'required|string|max:120', 'hectares' => ['nullable', 'numeric', 'min:0', AdminController::sizeLimit('hectares')],
-            'enterprises' => 'nullable|array|max:36', 'enterprises.*' => ['string', Rule::in(array_keys(config('enterprises.types')))], 'running' => 'nullable|array', 'running.*' => 'nullable|integer|min:0|max:10000000'];
+            'enterprises' => 'nullable|array|max:36', 'enterprises.*' => ['string', Rule::in(array_keys(config('enterprises.types')))], 'running' => 'nullable|array', 'running.*' => 'nullable|numeric|min:0|max:10000000', 'age' => 'nullable|array', 'age.*' => 'nullable|integer|between:0,300'];
     }
 
     /** Sets the farm up from the answers. Batches already running are started from today. */
@@ -45,7 +45,7 @@ class StartController extends Controller
     {
         $at = app(CurrentFarm::class);
         $same = $at->farm->onboarded_at && $at->farm->experience === $d['experience'] && $at->farm->purpose === $d['purpose'];
-        $at->farm->update(['purpose' => $d['purpose'], 'experience' => $d['experience'], 'region' => $d['region'], 'hectares' => $d['hectares'] ?? $at->farm->hectares, 'enterprises' => isset($d['enterprises']) ? array_values($d['enterprises']) : $at->farm->enterprises, 'onboarded_at' => now()]);
+        $at->farm->update(['purpose' => $d['purpose'], 'experience' => $d['experience'], 'region' => $d['region'], 'zone' => \App\Support\Place::zone($d['region']) ?? $at->farm->zone, 'hectares' => $d['hectares'] ?? $at->farm->hectares, 'enterprises' => isset($d['enterprises']) ? array_values($d['enterprises']) : $at->farm->enterprises, 'onboarded_at' => now()]);
         // Correcting the district later must not take opened tools away again.
         $same || $user->forceFill(['level' => $d['experience'] === 'experienced' ? ($d['purpose'] === 'home' ? 2 : 3) : 1])->save();
         foreach ($d['enterprises'] ?? [] as $type) {
@@ -55,7 +55,10 @@ class StartController extends Controller
                 continue;
             }
             $size = $def['engine'] === 'crop' ? ['hectares' => $n] : ['quantity' => (int) $n];
-            $ok = validator($size + ['enterprise' => $type, 'name' => $def['name'], 'started_on' => today()->toDateString()], AdminController::cycleRules());
+            // Ages are asked in weeks. A crop started when it was planted. Animals keep their age from the day they came to us.
+            $days = 7 * (int) ($d['age'][$type] ?? 0);
+            $size += $def['engine'] === 'crop' ? [] : ['start_age' => $days];
+            $ok = validator($size + ['enterprise' => $type, 'name' => $def['name'], 'started_on' => today()->subDays($def['engine'] === 'crop' ? $days : 0)->toDateString()], AdminController::cycleRules());
             if ($ok->passes() && app(Access::class)->has('batches')) {
                 try {
                     AdminController::startCycle($ok->validated(), $metrics);

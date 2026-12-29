@@ -10,9 +10,9 @@
 </head>
 <body>
 @php($main = fn ($p) => \App\Support\Instance::central($p))
-<header class="wrap bar"><a class="brand" href="{{ $main('/') }}">@include('parts.mark'){{ config('farm.brand') }}</a>@unless(request()->attributes->has('farm') || request()->is('admin/welcome'))<nav aria-label="Main"><a href="/#who">For families</a><a href="/#who">For business</a><a href="/packages">Prices</a><a href="/store">Store</a><a href="/feeding">Feeding guides</a><a href="/seasons">Farming year</a><a href="/#tools">Calculators</a><a class="btn" href="{{ auth()->check() ? '/admin' : '/login' }}">{{ auth()->check() ? 'Open my farm' : 'Sign in' }}</a></nav>@endunless</header>
+<header class="wrap bar"><a class="brand" href="{{ $main('/') }}">@include('parts.mark'){{ config('farm.brand') }}</a>@unless(request()->attributes->has('farm') || request()->is('admin/welcome'))<nav aria-label="Main"><a href="/#who">For families</a><a href="/#who">For business</a><a href="/packages">Prices</a><a href="/store">Store</a><a href="/feeding">Feeding guides</a><a href="/seasons">Farming year</a><a href="/builder">Farm builder</a><a href="/#tools">Calculators</a><a class="btn" href="{{ auth()->check() ? '/admin' : '/login' }}">{{ auth()->check() ? 'Open my farm' : 'Sign in' }}</a></nav>@endunless</header>
 @yield('body')
-<footer class="foot"><div class="wrap">{{ config('farm.brand') }}. {{ config('farm.tagline') }}.</div></footer>
+<footer class="foot"><div class="wrap">{{ config('farm.brand') }}. {{ config('farm.tagline') }}. <a href="{{ $main('/information') }}">About our information</a></div></footer>
 @hasSection('explains')<dialog class="helper" data-url="/explain" aria-labelledby="help-title">
 <div class="row between"><h2 id="help-title">Help</h2><button type="button" class="btn sm alt" data-close>Close</button></div>
 <p class="asked small muted"></p><div class="explain"></div><div class="talk"></div>

@@ -65,6 +65,21 @@ The worker (`php artisan queue:work`) must be running or scans stay queued.
 
 Bluetooth does not work in Expo Go. It needs a development build: https://docs.expo.dev/develop/development-builds/introduction/
 
+## The guided plan
+
+When a batch or field starts, the farmer gets a full programme without typing anything: calendar, treatments and feeding.
+
+| What | Where to change it |
+| --- | --- |
+| What to do for each animal and crop, and when | `backend/config/health.php` |
+| Doses and waiting times | `backend/config/medicines.php` |
+| Normal weight, feed, water and eggs by age | `backend/config/growth.php` |
+| Rainfall regions and what suits them | `backend/config/places.php` |
+| Farm builder prices and space rules | `backend/config/builder.php` |
+| The list of information sources (the only place that shows it) | `backend/config/sources.php` |
+
+The Doctor's AI only picks a medicine from our table. The app adds the dose, so the AI never makes one up. Requests to build something arrive under Administration, Build requests, and by email.
+
 ## Communities
 
 Each farm type has its own community, and people can start more. Three different people reporting something hides it until a moderator looks.
@@ -85,6 +100,8 @@ Follow `docs/go-live.md`. Also:
 - Keep the queue worker running under a supervisor, and set up database backups.
 - Release builds of the phone app need an `https://` API address.
 - Have an accountant check tax rates, wage deductions and invoice rules. PAYE, NSSA and ZIMRA fiscal devices are not built.
+- Have a vet and an agronomist check every dose in `backend/config/medicines.php` and the programme in `backend/config/health.php`. This must happen before real customers use them.
+- Put your own building prices in `backend/config/builder.php`.
 - Have a vet, a livestock officer and an agronomist review the Doctor's rules, the feeding guides (`backend/config/feeding.php`), the farming year (`backend/config/seasons.php`) and the target figures. They are planning defaults.
 - Decide who moderates the built-in communities, and publish community rules and a privacy notice.
 - To rename it, set `FARM_BRAND` in `backend/.env`, then change the name in `mobile/app.json` and `mobile/src/app/login.tsx`.

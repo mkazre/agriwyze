@@ -35,7 +35,16 @@ class ModuleController extends Controller
     {
         $module = $this->module($key);
 
-        return view('admin.module', ['module' => $module, 'rows' => $this->query($module, $request)->paginate(30)->withQueryString()]);
+        return view('admin.module', ['module' => $module, 'rows' => $this->query($module, $request)->paginate(30)->withQueryString(), 'suggest' => app(\App\Services\Suggest::class)->for($key)]);
+    }
+
+    /** Adds one of our ready-made records. */
+    public function suggested(Request $request, string $key)
+    {
+        $module = $this->module($key);
+        app(\App\Services\Suggest::class)->add($key, $request->validate(['key' => 'required|string|max:80'])['key']);
+
+        return redirect("/admin/m/{$module['key']}")->with('ok', 'Added. You can edit it at any time.');
     }
 
     public function export(Request $request, string $key)

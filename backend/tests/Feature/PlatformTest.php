@@ -70,7 +70,8 @@ class PlatformTest extends TestCase
         [$user] = $this->farm();
         $this->actingAs($user)->post('/admin/cycles', ['enterprise' => 'broilers', 'name' => 'Batch 1', 'started_on' => today()->subDays(20)->toDateString(), 'quantity' => 100])->assertRedirect();
         $cycle = Cycle::firstOrFail();
-        $this->assertSame(count(config('enterprises.types.broilers.tasks')), Task::count());
+        $this->assertSame(count(config('enterprises.types.broilers.tasks')), Task::whereNull('programme_item_id')->count());
+        $this->assertGreaterThan(0, Task::whereNotNull('programme_item_id')->count());
         $this->post("/admin/cycles/{$cycle->id}/record", ['date' => today()->toDateString(), 'deaths' => 2, 'feed_kg' => 147, 'avg_weight_kg' => 1])->assertSessionHasNoErrors();
         $this->post("/admin/cycles/{$cycle->id}/record", ['date' => today()->toDateString(), 'water_l' => 30])->assertSessionHasNoErrors();
         $this->assertSame(1, DailyRecord::count(), 'Same day updates the same record.');

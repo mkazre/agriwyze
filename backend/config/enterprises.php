@@ -9,27 +9,24 @@
 | fields : daily record fields shown for this enterprise
 | tasks  : [day offset, title, instructions]
 |
-| Task calendars are starting points. Vaccines, medicines and chemicals always
-| follow the local vet, hatchery, agronomist and product label.
+| Vaccines, medicines, sprays and fertiliser are not listed here. They come from the
+| treatment programme in config/health.php, with amounts from config/medicines.php.
 */
 
-$vax = 'Follow the vaccination plan from your vet or hatchery. Record product, batch number and withdrawal days.';
 $poultryStart = [
     [-3, 'Clean, disinfect and rest the house', 'Remove old litter, wash, disinfect, close gaps and lay dry litter.'],
     [-1, 'Pre-heat the brooder', 'Litter should be warm before chicks arrive. Test drinkers, feeders and the backup heat source.'],
     [0, 'Receive chicks', 'Count, weigh a sample, check navels and legs. Water first, then feed. Watch how they spread out under the heat.'],
     [1, 'Crop-fill check', 'Feel 30 crops: nearly all should be soft and full. If not, fix heat, water and feed access today.'],
-    [7, 'Week 1 weigh-in and vaccination check', $vax],
-    [14, 'Week 2 weigh-in and vaccination check', $vax],
+    [7, 'Week 1 weigh-in', 'Weigh 30 birds from different corners and write down the average. Compare it with the weight we expect today.'],
+    [14, 'Week 2 weigh-in', 'Weigh 30 birds from different corners and write down the average. Give more floor space and feeders if they crowd.'],
 ];
 $crop = fn (int $days, array $extra = []) => [
     [-21, 'Soil sample and test', 'Take 15 to 20 cores in a zig-zag. Lime and fertiliser rates should come from the result.'],
     [-7, 'Prepare land and check irrigation', 'Finish beds or ridges and test water delivery across the whole block.'],
     [0, 'Plant', 'Record variety, seed lot, spacing and basal fertiliser.'],
     [10, 'Emergence or take count', 'Count three 10 m row sections. Gap-fill while plants can still catch up.'],
-    [14, 'First pest and disease scout', 'Check 10 plants at 5 points, including leaf undersides. Scan anything odd with the Doctor.'],
     [21, 'First weeding', 'Weeds in the first weeks cost the most yield.'],
-    [28, 'Top-dressing check', 'Apply to moist soil at the rate from your soil test.'],
     ...$extra,
     [max(30, $days - 14), 'Pre-harvest check', 'Confirm buyer, crates, transport and that every spray is past its pre-harvest interval.'],
     [$days, 'Start harvest', 'Harvest in the cool of the day. Grade, weigh and record losses with a reason.'],
@@ -37,7 +34,6 @@ $crop = fn (int $days, array $extra = []) => [
 $fruit = [
     [0, 'Map trees and record rootstock', 'Record variety, rootstock, spacing and planting year for each block.'],
     [14, 'Orchard floor and irrigation check', 'Check every emitter. Mulch, keeping it clear of the trunk.'],
-    [30, 'Monthly pest and disease scout', 'Walk 10 trees per block. Check traps, new growth and fruit.'],
     [60, 'Leaf sample', 'Send leaves of the right age to a laboratory to guide feeding.'],
     [90, 'Prune and train', 'Disinfect tools between trees. Remove dead and diseased wood.'],
     [120, 'Fruit thinning and support', 'Protect branches and fruit size.'],
@@ -45,10 +41,9 @@ $fruit = [
 ];
 $herd = [
     [0, 'Identify and weigh every animal', 'Tag, record brand mark, body condition and weight.'],
-    [7, 'Parasite check', 'Check gums and eyelids, dung and coat. Treat on evidence to slow resistance.'],
     [30, 'Monthly weigh and body condition score', 'Act on animals losing condition.'],
     [60, 'Hoof, teeth and udder check', 'Mark poor performers for culling.'],
-    [90, 'Herd health visit', $vax],
+    [90, 'Herd health visit', 'Ask a vet to walk through the herd with you once a year. Show them your treatment history and your Doctor scans.'],
     [120, 'Breeding review', 'Pregnancy-check exposed females and review open days.'],
 ];
 $c = fn ($name, $icon, $group, $unit, $days, $perHa, $row, $plant, $sales = '4000', $extra = []) => [
@@ -79,7 +74,6 @@ return ['types' => [
     ], '4030', ['target_mortality' => 8]),
     'roadrunners' => $a('Free-range chickens', 'hen', 'Poultry', 'broiler', 'birds', 140, [...$birdFields, 'eggs'], [...$poultryStart,
         [42, 'Move to range', 'Rotate the range, provide shade and a predator-proof night house.'],
-        [90, 'Parasite check', 'Look for worms, mites and fleas.'],
     ], more: ['target_weight' => 2.0, 'target_fcr' => 3.5, 'target_mortality' => 10]),
     'turkeys' => $a('Turkeys', 'hen', 'Poultry', 'broiler', 'birds', 140, $birdFields, $poultryStart, more: ['target_weight' => 9, 'target_fcr' => 2.6, 'target_mortality' => 8]),
 
@@ -117,7 +111,7 @@ return ['types' => [
     ]),
 
     // Field crops (kg/ha targets are planning defaults; replace them with your own history)
-    'maize' => $c('Maize', 'maize', 'Field crops', 'ha', 130, 5000, 75, 30, extra: [[18, 'Fall armyworm scout', 'Check the whorl of 100 plants. Treat on threshold and rotate chemical groups.']]),
+    'maize' => $c('Maize', 'maize', 'Field crops', 'ha', 130, 5000, 75, 30),
     'soybeans' => $c('Soya beans', 'pea', 'Field crops', 'ha', 120, 2500, 45, 5),
     'wheat' => $c('Winter wheat', 'wheat', 'Field crops', 'ha', 125, 5500, 20, 3),
     'groundnuts' => $c('Groundnuts', 'nut', 'Field crops', 'ha', 130, 2000, 45, 10, extra: [[100, 'Maturity scrape test', 'Lift plants and check inner pod colour. Dry fast to prevent aflatoxin.']]),
@@ -127,7 +121,7 @@ return ['types' => [
     'cotton' => $c('Cotton', 'cotton', 'Field crops', 'ha', 160, 1500, 100, 30),
 
     // Vegetables
-    'tomatoes' => $c('Tomatoes', 'tomato', 'Vegetables', 'ha', 85, 50000, 120, 40, extra: [[25, 'Stake and train', 'Tie loosely and remove lower leaves.'], [30, 'Blight and leafminer check', 'Scout twice a week in wet or cool weather.']]),
+    'tomatoes' => $c('Tomatoes', 'tomato', 'Vegetables', 'ha', 85, 50000, 120, 40, extra: [[25, 'Stake and train', 'Tie loosely and remove lower leaves.']]),
     'onions' => $c('Onions', 'onion', 'Vegetables', 'ha', 140, 35000, 20, 8, extra: [[110, 'Stop irrigation for curing', 'Stop when tops begin to fall.']]),
     'cabbage' => $c('Cabbage', 'cabbage', 'Vegetables', 'ha', 85, 45000, 60, 45),
     'leafy_greens' => $c('Leafy greens (covo, rape)', 'leaf', 'Vegetables', 'ha', 45, 25000, 45, 30),

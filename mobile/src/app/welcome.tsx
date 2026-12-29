@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { api, useFarm } from '@/lib/farm';
 import { Button, Card, Choice, Field, go, Note, num, Screen, T } from '@/ui';
 
-type Kind = { key: string; name: string; icon: string; group: string; unit: string; crop: boolean };
+type Kind = { key: string; name: string; icon: string; group: string; unit: string; crop: boolean; aged?: boolean };
 
 /** The first questions. The answers decide what the farmer sees, and how it is explained. */
 export default function Welcome() {
@@ -15,6 +15,7 @@ export default function Welcome() {
   const [experience, setExperience] = useState(farm?.farm.experience ?? 'new');
   const [region, setRegion] = useState(farm?.farm.region ?? '');
   const [size, setSize] = useState('');
+  const [ages, setAges] = useState<Record<string, string>>({});
   const [mine, setMine] = useState<Record<string, string>>({});
   const [group, setGroup] = useState('');
   const [error, setError] = useState('');
@@ -31,9 +32,11 @@ export default function Welcome() {
       if (n === null || n < 0) return setError(`Check the number for ${kinds.find(x => x.key === k)?.name}.`);
       running[k] = n;
     }
+    const age: Record<string, number> = {};
+    for (const [k, v] of Object.entries(ages)) if (k in mine && num(v) !== null) age[k] = Math.max(0, Math.round(num(v)!));
     setBusy(true); setError('');
     try {
-      await api('welcome', { json: { purpose, experience, region: region.trim(), hectares, ...(Object.keys(mine).length ? { enterprises: Object.keys(mine), running } : {}) } });
+      await api('welcome', { json: { purpose, experience, region: region.trim(), hectares, ...(Object.keys(mine).length ? { enterprises: Object.keys(mine), running, age } : {}) } });
       await refresh();
       if (first) router.replace('/tour'); else router.back();
     } catch (e) { setError((e as Error).message); }
@@ -51,7 +54,7 @@ export default function Welcome() {
       {kinds.length > 0 && <Card title="What do you farm, or want to start with?">
         <Choice label="Group" options={[...new Set(kinds.map(k => k.group))].map(g => [g, g] as [string, string])} value={group} onChange={setGroup} />
         <Choice label="Tap all that fit" options={kinds.filter(k => k.group === group).map(k => [k.key, k.name] as [string, string])} value={null} many={Object.keys(mine)} onChange={toggle} />
-        {Object.keys(mine).length > 0 && <View style={{ gap: 12 }}><T soft>If you already have some, type how many. Its calendar starts today. Leave it empty if you only plan to start.</T>{kinds.filter(k => k.key in mine).map(k => <View key={k.key} style={{ gap: 6 }}><Field label={`${k.name} (${k.crop ? 'hectares' : k.unit})`} keyboardType="decimal-pad" value={mine[k.key]} onChangeText={v => setMine(m => ({ ...m, [k.key]: v }))} /><Button kind="alt" icon="x" title={`Remove ${k.name.toLowerCase()}`} onPress={() => toggle(k.key)} /></View>)}</View>}
+        {Object.keys(mine).length > 0 && <View style={{ gap: 12 }}><T soft>If you already have some, type how many. We work out what is due next. Leave it empty if you only plan to start.</T>{kinds.filter(k => k.key in mine).map(k => <View key={k.key} style={{ gap: 6 }}><Field label={`${k.name} (${k.crop ? 'hectares' : k.unit})`} keyboardType="decimal-pad" value={mine[k.key]} onChangeText={v => setMine(m => ({ ...m, [k.key]: v }))} />{!!mine[k.key]?.trim() && (k.aged || k.crop) && <Field label={k.crop ? 'Weeks since planting' : 'How old, in weeks?'} keyboardType="number-pad" value={ages[k.key] ?? ''} onChangeText={v => setAges(m => ({ ...m, [k.key]: v }))} />}<Button kind="alt" icon="x" title={`Remove ${k.name.toLowerCase()}`} onPress={() => toggle(k.key)} /></View>)}</View>}
       </Card>}
       {error !== '' && <Note tone="critical">{error}</Note>}
       <Button title={first ? 'Open my farm' : 'Save'} busy={busy} disabled={!region.trim()} onPress={() => void save()} />
