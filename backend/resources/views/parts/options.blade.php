@@ -1,0 +1,1 @@
+<option value="">{{ $blank ?? 'None' }}</option>@foreach($rows as $o)<option value="{{ $o->id }}" @selected((string) ($value ?? '') === (string) $o->id)>{{ \App\Support\Modules::label($o) }}</option>@endforeach

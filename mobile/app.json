@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Agriwyze",
+    "slug": "agriwyze",
+    "scheme": "agriwyze",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.agriwyze.app" },
+    "android": {
+      "package": "com.agriwyze.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#124629",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { "favicon": "./assets/favicon.png", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      ["expo-image-picker", { "photosPermission": "Choose photos of plants or animals for the Doctor.", "cameraPermission": "Take photos of plants or animals for the Doctor.", "microphonePermission": false }],
+      ["react-native-ble-plx", { "neverForLocation": true, "bluetoothAlwaysPermission": "Read farm thermometers, scales and sensors near you." }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

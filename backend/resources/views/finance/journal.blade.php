@@ -1,0 +1,8 @@
+@extends('layouts.admin')
+@section('title', 'Journal')
+@section('body')
+<form method="post" class="card">@csrf<h2>Manual entry</h2><div class="fields"><label>Date<input type="date" name="date" required value="{{ old('date', today()->toDateString()) }}"></label><label class="wide">Details<input name="memo" required value="{{ old('memo') }}"></label></div>
+<div class="scroll"><table><thead><tr><th>Account</th><th>Debit</th><th>Credit</th><th>Cycle</th></tr></thead><tbody id="jl">@foreach(old('lines') ?: [[], []] as $n => $l)<tr><td><select name="lines[{{ $n }}][account_id]" aria-label="Account">@include('parts.options', ['rows' => $accounts, 'blank' => 'Choose', 'value' => $l['account_id'] ?? ''])</select></td><td><input type="number" step="0.01" min="0" name="lines[{{ $n }}][debit]" value="{{ $l['debit'] ?? '' }}" aria-label="Debit"></td><td><input type="number" step="0.01" min="0" name="lines[{{ $n }}][credit]" value="{{ $l['credit'] ?? '' }}" aria-label="Credit"></td><td><select name="lines[{{ $n }}][cycle_id]" aria-label="Cycle">@include('parts.options', ['rows' => $cycles, 'value' => $l['cycle_id'] ?? ''])</select></td></tr>@endforeach</tbody></table></div>
+<div class="row" style="margin-top:12px"><button type="button" class="btn alt" data-add-line="#jl">Add line</button><button class="btn">Post entry</button></div></form>
+<div class="card" style="margin-top:14px"><h2>All entries</h2>@include('finance.entries', ['reversible' => true])<div class="row" style="margin-top:12px">@if($entries->previousPageUrl())<a href="{{ $entries->previousPageUrl() }}">Newer</a>@endif @if($entries->nextPageUrl())<a href="{{ $entries->nextPageUrl() }}">Older</a>@endif</div></div>
+@endsection

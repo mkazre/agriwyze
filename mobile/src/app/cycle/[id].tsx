@@ -1,0 +1,41 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { today, useFarm } from '@/lib/farm';
+import { Button, Card, Field, Kpis, Note, num, Screen, T } from '@/ui';
+
+const LABELS: Record<string, string> = { deaths: 'Deaths', culls: 'Culled or sold', feed_kg: 'Feed (kg)', water_l: 'Water (L)', eggs: 'Eggs', eggs_broken: 'Broken eggs', milk_l: 'Milk (L)', avg_weight_kg: 'Average weight (kg)', temp_min: 'Lowest temperature (°C)', temp_max: 'Highest temperature (°C)', rain_mm: 'Rain (mm)' };
+
+export default function CycleScreen() {
+  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const { farm, save, can } = useFarm();
+  const cycle = farm?.cycles.find(c => c.id === id);
+  const [v, setV] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<['good' | 'critical', string] | null>(null);
+  if (!cycle) return <Screen><T soft>This cycle is not running any more.</T></Screen>;
+  const submit = async () => {
+    const data: Record<string, unknown> = { cycle_id: id, date: today() };
+    for (const f of cycle.fields) {
+      if (!v[f]?.trim()) continue;
+      const n = num(v[f]);
+      if (n === null) return setMessage(['critical', `Check the number for ${LABELS[f]}.`]);
+      data[f] = n;
+    }
+    if (v.notes?.trim()) data.notes = v.notes.trim();
+    if (Object.keys(data).length === 2) return setMessage(['critical', 'Fill in at least one box.']);
+    await save('record', data);
+    setV({}); setMessage(['good', "Saved. Saving again today updates today's record."]);
+  };
+  return (
+    <Screen>
+      <T big>{cycle.icon} {cycle.name}</T>
+      <Kpis items={cycle.kpis} />
+      <Card title="Today">
+        {message && <Note tone={message[0]}>{message[1]}</Note>}
+        {cycle.fields.map(f => <Field key={f} label={LABELS[f] ?? f} keyboardType={f.startsWith('temp') ? 'numbers-and-punctuation' : 'decimal-pad'} value={v[f] ?? ''} onChangeText={t => setV(x => ({ ...x, [f]: t }))} />)}
+        <Field label="Notes" value={v.notes ?? ''} onChangeText={t => setV(x => ({ ...x, notes: t }))} />
+        <Button title="Save record" onPress={() => void submit()} />
+      </Card>
+      {can('doctor') && <Button kind="gold" title="Scan with Doctor" onPress={() => router.push({ pathname: '/doctor', params: { cycle: String(id) } })} />}
+    </Screen>
+  );
+}

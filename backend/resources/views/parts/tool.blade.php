@@ -1,0 +1,2 @@
+<form method="get" class="grid g2"><div class="card fields">@foreach($tool['inputs'] as [$n, $label, $default, $unit])<label>{{ $label }}{{ $unit ? " ({$unit})" : '' }}<input type="number" step="any" min="0" name="{{ $n }}" value="{{ request($n, $default) }}"></label>@endforeach<button class="btn">Calculate</button></div>
+<div class="card"><h2>Result</h2><table>@foreach($result as $r)<tr><td>{{ $r['label'] }}</td><td class="num"><strong>{{ $r['value'] }}</strong></td></tr>@endforeach</table></div></form>

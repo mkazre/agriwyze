@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models;
+use App\Models\Account;
+use App\Models\Cycle;
+use App\Models\Invoice;
+use App\Services\Ledger;
+use App\Services\Reports;
+use App\Support\CurrentFarm;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class FinanceController extends Controller
+{
+    public function __construct(private Ledger $ledger, private Reports $reports, private CurrentFarm $current) {}
+
+    private function lookups(): array
+    {
+        return ['accounts' => Account::where('active', true)->orderBy('code')->get(), 'cycles' => Cycle::where('status', 'active')->orderBy('name')->get()];
+    }
+
+    public function index()
+    {
+        return view('finance.index', $this->lookups() + [
+            'balances' => $this->reports->balances(null, null), 'entries' => Models\JournalEntry::with('lines.account')->latest('id')->take(12)->get(),
+            'due' => Invoice::with('contact')->where('status', 'posted')->orderBy('due_on')->take(10)->get(),
+        ]);
+    }
+
+    private function cashRule(): array
+    {
+        return ['required', Rule::exists('accounts', 'id')->where('farm_id', $this->current->id())->where('group', 'cash')];
+    }
+
+    public function cash(Request $request)
+    {
+        $data = $request->validate([
+            'direction' => 'required|in:in,out', 'date' => 'required|date|before_or_equal:today', 'account_id' => ['required', CurrentFarm::owns(Account::class)], 'cash_id' => $this->cashRule(),
+            'amount' => 'required|numeric|min:0.01', 'memo' => 'required|string|max:255', 'cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)],
+        ]);
+        $this->ledger->cash($data['direction'], $data['date'], (int) $data['account_id'], (int) $data['cash_id'], (float) $data['amount'], $data['memo'], isset($data['cycle_id']) ? (int) $data['cycle_id'] : null);
+
+        return back()->with('ok', 'Posted.');
+    }
+
+    public function invoices(Request $request, string $direction)
+    {
+        return view('finance.invoices', ['direction' => $direction, 'invoices' => Invoice::with('contact')->where('direction', $direction)->when($request->status, fn ($q, $s) => $q->where('status', $s))->latest('date')->latest('id')->paginate(30)->withQueryString()]);
+    }
+
+    public function invoiceForm(string $direction)
+    {
+        return view('finance.invoice-form', $this->lookups() + [
+            'direction' => $direction, 'items' => Models\Item::orderBy('name')->get(), 'taxes' => Models\TaxRate::whereDate('effective_from', '<=', today())->latest('effective_from')->get()->unique('name'),
+            'contacts' => Models\Contact::whereIn('kind', [$direction === 'sale' ? 'customer' : 'supplier', 'both'])->orderBy('name')->get(), 'rates' => Models\ExchangeRate::latest('date')->get()->unique('currency'),
+        ]);
+    }
+
+    public function storeInvoice(Request $request, string $direction)
+    {
+        $request->merge(['lines' => array_values(array_filter((array) $request->input('lines'), fn ($l) => is_array($l) && filled($l['description'] ?? null)))]);
+        $data = $request->validate([
+            'contact_id' => ['required', CurrentFarm::owns(Models\Contact::class)], 'date' => 'required|date', 'due_on' => 'required|date|after_or_equal:date', 'number' => ['nullable', 'string', 'max:60', Rule::unique('invoices')->where('farm_id', $this->current->id())->where('direction', $direction)],
+            'currency' => 'required|string|size:3|uppercase', 'exchange_rate' => 'required|numeric|gt:0', 'notes' => 'nullable|string|max:2000',
+            'lines' => 'required|array|min:1|max:100', 'lines.*.description' => 'required|string|max:255', 'lines.*.quantity' => 'required|numeric|gt:0', 'lines.*.unit_price' => 'required|numeric|min:0', 'lines.*.tax_rate' => 'nullable|numeric|min:0|max:100',
+            'lines.*.account_id' => ['required', CurrentFarm::owns(Account::class)], 'lines.*.item_id' => ['nullable', CurrentFarm::owns(Models\Item::class)], 'lines.*.cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)],
+        ]);
+        if ($data['currency'] === $this->current->farm->currency) {
+            $data['exchange_rate'] = 1;
+        }
+        $invoice = DB::transaction(function () use ($data, $direction) {
+            $data['number'] ??= ($direction === 'sale' ? 'INV-' : 'BILL-').str_pad((string) ((int) Invoice::max('id') + 1), 5, '0', STR_PAD_LEFT);
+            $invoice = Invoice::create(collect($data)->except('lines')->all() + ['direction' => $direction]);
+            $invoice->lines()->createMany(array_map(fn ($l) => ['tax_rate' => $l['tax_rate'] ?? 0] + $l, $data['lines']));
+            $this->ledger->totals($invoice);
+
+            return $invoice;
+        });
+
+        return redirect("/admin/finance/invoice/{$invoice->id}")->with('ok', 'Draft saved. Check it, then post it.');
+    }
+
+    public function invoice(int $id)
+    {
+        return view('finance.invoice', ['invoice' => Invoice::with(['contact', 'lines.account', 'lines.cycle', 'payments.account'])->findOrFail($id), 'cash' => Account::where('group', 'cash')->orderBy('code')->get(), 'farm' => $this->current->farm]);
+    }
+
+    public function invoiceAction(Request $request, int $id, string $action)
+    {
+        $invoice = Invoice::findOrFail($id);
+        if ($action === 'post') {
+            $this->ledger->postInvoice($invoice, $request->boolean('override'));
+        } elseif ($action === 'void') {
+            $this->ledger->voidInvoice($invoice);
+        } elseif ($action === 'delete') {
+            abort_unless($invoice->status === 'draft', 422, 'Only a draft can be deleted.');
+            $invoice->delete();
+
+            return redirect("/admin/finance/invoices/{$invoice->direction}")->with('ok', 'Draft deleted.');
+        } else {
+            $data = $request->validate(['date' => 'required|date|before_or_equal:today', 'amount' => 'required|numeric|min:0.01', 'cash_id' => $this->cashRule(), 'exchange_rate' => 'nullable|numeric|gt:0', 'reference' => 'nullable|string|max:255']);
+            $rate = $invoice->currency === $this->current->farm->currency ? 1 : (float) ($data['exchange_rate'] ?? $invoice->exchange_rate);
+            $this->ledger->pay($invoice, $data['date'], (float) $data['amount'], (int) $data['cash_id'], $rate, $data['reference'] ?? null);
+        }
+
+        return back()->with('ok', ['post' => 'Posted to the ledger.', 'void' => 'Voided and reversed.', 'pay' => 'Payment recorded.'][$action]);
+    }
+
+    public function journal(Request $request)
+    {
+        return view('finance.journal', $this->lookups() + ['entries' => Models\JournalEntry::with(['lines.account', 'lines.cycle', 'user'])->latest('id')->paginate(25)]);
+    }
+
+    public function storeJournal(Request $request)
+    {
+        $request->merge(['lines' => array_values(array_filter((array) $request->input('lines'), fn ($l) => is_array($l) && filled($l['account_id'] ?? null)))]);
+        $data = $request->validate(['date' => 'required|date', 'memo' => 'required|string|max:255', 'lines' => 'required|array|min:2', 'lines.*.account_id' => ['required', CurrentFarm::owns(Account::class)], 'lines.*.debit' => 'nullable|numeric|min:0', 'lines.*.credit' => 'nullable|numeric|min:0', 'lines.*.cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)]]);
+        $this->ledger->post($data['date'], $data['memo'], array_map(fn ($l) => ['account' => (int) $l['account_id'], 'debit' => (float) ($l['debit'] ?? 0), 'credit' => (float) ($l['credit'] ?? 0), 'cycle_id' => $l['cycle_id'] ?? null], $data['lines']));
+
+        return back()->with('ok', 'Journal posted.');
+    }
+
+    public function reverse(int $id)
+    {
+        $entry = Models\JournalEntry::with('lines')->findOrFail($id);
+        if ($entry->source_type) {
+            return back()->withErrors(['entry' => 'This entry came from a document. Void or correct the document instead.']);
+        }
+        $this->ledger->reverse($entry, today());
+
+        return back()->with('ok', 'Reversed.');
+    }
+
+    public function report(Request $request, string $name)
+    {
+        $data = $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date', 'account' => ['nullable', CurrentFarm::owns(Account::class)]]);
+        $from = $data['from'] ?? now()->startOfYear()->toDateString();
+        $to = $data['to'] ?? today()->toDateString();
+        $accountId = (int) ($data['account'] ?? $this->ledger->account('1000')->id);
+        $view = compact('name', 'from', 'to') + ['data' => match ($name) {
+            'profit-and-loss' => $this->reports->profitAndLoss($from, $to), 'balance-sheet' => $this->reports->balanceSheet($to), 'cash-flow' => $this->reports->cashFlow($from, $to),
+            'trial-balance' => $this->reports->balances(null, $to)->filter(fn ($a) => $a->balance != 0), 'enterprise-margins' => $this->reports->enterpriseMargins($from, $to),
+            'receivables' => $this->reports->aged('sale'), 'payables' => $this->reports->aged('purchase'), 'vat' => $this->reports->vat($from, $to), 'general-ledger' => $this->reports->ledger($accountId, $from, $to),
+            default => abort(404),
+        }];
+
+        return view('finance.report', $view + ['accounts' => Account::orderBy('code')->get(), 'accountId' => $accountId]);
+    }
+
+    public function reconcile(Request $request)
+    {
+        $cash = Account::where('group', 'cash')->orderBy('code')->get();
+        $account = $cash->firstWhere('id', $request->integer('account')) ?? $cash->first();
+        $lines = Models\JournalLine::with('entry')->where('account_id', $account->id);
+        if ($request->isMethod('post')) {
+            $data = $request->validate(['statement_date' => 'required|date', 'statement_balance' => 'required|numeric', 'lines' => 'array', 'lines.*' => 'integer']);
+            $picked = (clone $lines)->whereNull('reconciled_on')->whereIn('id', $data['lines'] ?? [])->get();
+            $already = (clone $lines)->whereNotNull('reconciled_on')->get()->sum(fn ($l) => $l->debit - $l->credit);
+            $difference = round($data['statement_balance'] - $already - $picked->sum(fn ($l) => $l->debit - $l->credit), 2);
+            if ($difference != 0) {
+                return back()->withInput()->withErrors(['statement_balance' => 'The ticked lines differ from the statement by '.number_format($difference, 2).'. Nothing was saved.']);
+            }
+            Models\JournalLine::whereIn('id', $picked->modelKeys())->update(['reconciled_on' => $data['statement_date']]);
+
+            return back()->with('ok', 'Reconciled.');
+        }
+
+        return view('finance.reconcile', compact('cash', 'account') + ['open' => $lines->whereNull('reconciled_on')->get()->sortBy('entry.date')]);
+    }
+
+    public function assets()
+    {
+        return view('finance.assets', ['assets' => Models\FixedAsset::orderBy('name')->get(), 'cash' => Account::whereIn('group', ['cash', 'loan', 'capital'])->orderBy('code')->get(), 'cycles' => Cycle::where('status', 'active')->get(), 'valuations' => Models\Valuation::with('cycle')->latest('id')->take(10)->get(), 'wages' => Models\WorkLog::where('posted', false)->sum('amount')]);
+    }
+
+    public function assetAction(Request $request, string $action)
+    {
+        if ($action === 'buy') {
+            $data = $request->validate(['name' => 'required|string|max:120', 'acquired_on' => 'required|date|before_or_equal:today', 'cost' => 'required|numeric|min:0.01', 'salvage_value' => 'required|numeric|min:0|lte:cost', 'life_months' => 'required|integer|min:1|max:1200', 'paid_from' => ['required', CurrentFarm::owns(Account::class)]]);
+            $this->ledger->acquireAsset(collect($data)->except('paid_from')->all(), (int) $data['paid_from']);
+
+            return back()->with('ok', 'Asset added.');
+        }
+        if ($action === 'depreciate') {
+            $total = $this->ledger->depreciate($request->validate(['to' => 'required|date|before_or_equal:today'])['to']);
+
+            return back()->with('ok', $total > 0 ? 'Depreciation of '.number_format($total, 2).' posted.' : 'Depreciation is already up to date.');
+        }
+        if ($action === 'wages') {
+            return back()->with('ok', 'Wages of '.number_format($this->ledger->accrueWages($request->validate(['to' => 'required|date|before_or_equal:today'])['to']), 2).' posted to Wages payable.');
+        }
+        $data = $request->validate(['cycle_id' => ['required', CurrentFarm::owns(Cycle::class)], 'date' => 'required|date|before_or_equal:today', 'fair_value' => 'required|numeric|min:0', 'basis' => 'nullable|string|max:255']);
+        $this->ledger->revalue((int) $data['cycle_id'], $data['date'], (float) $data['fair_value'], $data['basis'] ?? null);
+
+        return back()->with('ok', 'Valuation posted.');
+    }
+}
