@@ -56,7 +56,8 @@ class GuideController extends Controller
         $cycle = $this->cycleFor($request, $this->type($type));
         $input = array_filter($request->validate(FeedPlan::rules()), fn ($v) => $v !== null);
 
-        return $this->plans->make($type, $input + ($cycle && ! $input ? FeedPlan::forCycle($cycle) : []));
+        // Sources are web addresses, and the app never sends people to other sites.
+        return collect($this->plans->make($type, $input + ($cycle && ! $input ? FeedPlan::forCycle($cycle) : [])))->except('sources')->all();
     }
 
     public function saveFeeding(Request $request, string $type)

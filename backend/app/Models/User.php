@@ -23,7 +23,7 @@ class User extends Authenticatable
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'is_staff' => 'boolean'];
+        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'is_staff' => 'boolean', 'is_super' => 'boolean', 'journey' => 'array'];
     }
 
     public function farms()

@@ -1,0 +1,3 @@
+export type Product = { id: number; name: string; brand: string | null; category: string; description: string | null; prescription: boolean; withdrawal_days: number; milk_egg_withdrawal_days: number; icon: string; pack: string; price: number; full_price: number; available: number | null; partner: boolean; image: string | null };
+export type Basket = { lines: { product: number; name: string; pack: string; icon: string; quantity: number; total: number }[]; subtotal: number; discount: number; tax: number; total: number; prescription: boolean };
+export type Order = { number: string; total: number; status: string; label: string; date: string; items: string[]; tracking: string | null; pay: string | null };

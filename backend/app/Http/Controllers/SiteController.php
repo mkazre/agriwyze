@@ -14,7 +14,12 @@ class SiteController extends Controller
 {
     public function home()
     {
-        return view('site.home', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'tools' => Tools::all()]);
+        return view('site.home', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'tools' => Tools::all(), 'packages' => \App\Models\Package::where('public', true)->orderBy('sort')->get()]);
+    }
+
+    public function packages()
+    {
+        return view('site.packages', ['packages' => \App\Models\Package::where('public', true)->orderBy('sort')->get(), 'groups' => \App\Support\Catalog::features(), 'limits' => \App\Support\Catalog::limits()]);
     }
 
     public function features()

@@ -41,6 +41,7 @@ class FinanceController extends Controller
             'direction' => 'required|in:in,out', 'date' => 'required|date|before_or_equal:today', 'account_id' => ['required', CurrentFarm::owns(Account::class)], 'cash_id' => $this->cashRule(),
             'amount' => 'required|numeric|min:0.01', 'memo' => 'required|string|max:255', 'cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)],
         ]);
+        app(\App\Support\Access::class)->need('cash_entries');
         $this->ledger->cash($data['direction'], $data['date'], (int) $data['account_id'], (int) $data['cash_id'], (float) $data['amount'], $data['memo'], isset($data['cycle_id']) ? (int) $data['cycle_id'] : null);
 
         return back()->with('ok', 'Posted.');
@@ -70,6 +71,8 @@ class FinanceController extends Controller
         ]);
         if ($data['currency'] === $this->current->farm->currency) {
             $data['exchange_rate'] = 1;
+        } else {
+            app(\App\Support\Access::class)->feature('multi-currency');
         }
         $invoice = DB::transaction(function () use ($data, $direction) {
             $data['number'] ??= ($direction === 'sale' ? 'INV-' : 'BILL-').str_pad((string) ((int) Invoice::max('id') + 1), 5, '0', STR_PAD_LEFT);
@@ -91,6 +94,7 @@ class FinanceController extends Controller
     public function invoiceAction(Request $request, int $id, string $action)
     {
         $invoice = Invoice::findOrFail($id);
+        app(\App\Support\Access::class)->feature($invoice->direction.'s');
         if ($action === 'post') {
             $this->ledger->postInvoice($invoice, $request->boolean('override'));
         } elseif ($action === 'void') {
@@ -196,5 +200,74 @@ class FinanceController extends Controller
         $this->ledger->revalue((int) $data['cycle_id'], $data['date'], (float) $data['fair_value'], $data['basis'] ?? null);
 
         return back()->with('ok', 'Valuation posted.');
+    }
+
+    // ---- Credit, repeating invoices, bank statements, forecast ---------------------
+    public function credit(Request $request, int $id, \App\Services\Books $books)
+    {
+        $invoice = Invoice::findOrFail($id);
+        $d = $request->validate(['line' => ['required', Rule::exists('invoice_lines', 'id')->where('invoice_id', $invoice->id)], 'quantity' => 'required|numeric|gt:0', 'date' => 'required|date|before_or_equal:today', 'reason' => 'required|string|max:120']);
+        $books->credit($invoice, $invoice->lines()->findOrFail($d['line']), (float) $d['quantity'], $d['date'], $d['reason'], $request->boolean('restock'));
+
+        return back()->with('ok', 'Credit saved. The amount owing is lower now.');
+    }
+
+    public function repeat(Request $request, int $id)
+    {
+        $invoice = Invoice::findOrFail($id);
+        $d = $request->validate(['every' => 'required|in:week,month,quarter,year', 'next_on' => 'required|date|after:today', 'ends_on' => 'nullable|date|after:next_on']);
+        Models\RecurringInvoice::create($d + ['invoice_id' => $invoice->id, 'post' => $request->boolean('post')]);
+
+        return redirect('/admin/finance/recurring')->with('ok', 'It will be written for you each time.');
+    }
+
+    public function recurring()
+    {
+        return view('finance.recurring', ['rows' => Models\RecurringInvoice::with('invoice.contact')->orderByDesc('active')->orderBy('next_on')->get()]);
+    }
+
+    public function toggleRecurring(int $id)
+    {
+        $r = Models\RecurringInvoice::findOrFail($id);
+        if (! $r->active) {
+            app(\App\Support\Access::class)->need('recurring');
+        }
+        // Dates missed while it was off are not written afterwards.
+        $next = $r->next_on;
+        while (! $r->active && $next->lte(today())) {
+            $next = Models\RecurringInvoice::step($next, $r->every);
+        }
+        $r->update(['active' => ! $r->active, 'next_on' => $next]);
+
+        return back()->with('ok', $r->active ? 'Switched on.' : 'Stopped.');
+    }
+
+    public function bank(Request $request, \App\Services\Books $books)
+    {
+        $cash = Account::where('group', 'cash')->orderBy('code')->get();
+        $account = $cash->firstWhere('id', $request->integer('account')) ?? $cash->firstWhere('code', '1010') ?? $cash->first();
+        if ($request->isMethod('post')) {
+            $request->validate(['file' => 'required|file|max:4096|extensions:csv,txt']);
+            [$added, $skipped] = $books->import($account, $request->file('file')->get());
+
+            return redirect("/admin/finance/bank?account={$account->id}")->with('ok', "{$added} new lines loaded".($skipped ? ", {$skipped} already here" : '').'. Clear matches were made for you.');
+        }
+        $open = Models\BankLine::where('account_id', $account->id)->whereNull('journal_line_id')->where('ignored', false)->orderByDesc('date')->paginate(25)->withQueryString();
+
+        return view('finance.bank', $this->lookups() + ['cash' => $cash, 'account' => $account, 'open' => $open, 'ideas' => $books->suggest($open->getCollection(), $account), 'done' => Models\BankLine::with('match.entry')->where('account_id', $account->id)->whereNotNull('journal_line_id')->latest('date')->take(15)->get(), 'counts' => ['matched' => Models\BankLine::where('account_id', $account->id)->whereNotNull('journal_line_id')->count()]]);
+    }
+
+    public function bankLine(Request $request, int $id, \App\Services\Books $books)
+    {
+        $line = Models\BankLine::findOrFail($id);
+        $d = $request->validate(['do' => 'required|in:post,link,ignore', 'account_id' => ['required_if:do,post', 'nullable', CurrentFarm::owns(Account::class)], 'entry' => 'required_if:do,link|nullable|integer', 'cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)]]);
+        $books->resolve($line, $d['do'], $d);
+
+        return back()->with('ok', ['post' => 'Posted and matched.', 'link' => 'Matched.', 'ignore' => 'Set aside.'][$d['do']]);
+    }
+
+    public function forecast(\App\Services\Books $books)
+    {
+        return view('finance.forecast', $books->forecast());
     }
 }

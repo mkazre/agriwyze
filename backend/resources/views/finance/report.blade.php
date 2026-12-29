@@ -3,7 +3,7 @@
 @section('title', $names[$name])
 @section('actions')<button class="btn alt" onclick="print()">Print or save PDF</button>@endsection
 @section('body')
-<div class="row noprint" style="margin-bottom:14px">@foreach($names as $k => $t)<a class="btn sm {{ $k === $name ? '' : 'alt' }}" href="/admin/finance/reports/{{ $k }}?from={{ $from }}&to={{ $to }}">{{ $t }}</a>@endforeach</div>
+<div class="row noprint" style="margin-bottom:14px">@foreach(array_filter($names, fn ($k) => app(\App\Support\Access::class)->has("report.$k"), ARRAY_FILTER_USE_KEY) as $k => $t)<a class="btn sm {{ $k === $name ? '' : 'alt' }}" href="/admin/finance/reports/{{ $k }}?from={{ $from }}&to={{ $to }}">{{ $t }}</a>@endforeach</div>
 <form class="row" style="margin-bottom:14px"><label>From<input type="date" name="from" value="{{ $from }}"></label><label>To<input type="date" name="to" value="{{ $to }}"></label>@if($name === 'general-ledger')<label>Account<select name="account">@foreach($accounts as $a)<option value="{{ $a->id }}" @selected($a->id === $accountId)>{{ $a->code }} {{ $a->name }}</option>@endforeach</select></label>@endif<button class="btn alt" style="align-self:end">Show</button></form>
 @php($section = function ($title, $rows, $total = null) { return compact('title', 'rows', 'total'); })
 <div class="card scroll"><table>

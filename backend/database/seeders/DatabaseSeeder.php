@@ -26,7 +26,8 @@ class DatabaseSeeder extends Seeder
             return;
         }
         $user = User::create(['name' => 'Demo Farmer', 'email' => 'demo@farm.test', 'password' => 'demo-farm-2026']);
-        $setup->create($user, ['name' => 'Demo Farm', 'region' => 'Mashonaland East', 'hectares' => 12]);
+        $user->forceFill(['level' => 3])->save();
+        $setup->create($user, ['name' => 'Demo Farm', 'region' => 'Mashonaland East', 'hectares' => 12, 'onboarded_at' => now()], \App\Models\Package::where('slug', 'enterprise')->first());
         $id = fn (string $code) => Account::where('code', $code)->value('id');
         $day = fn (int $ago) => today()->subDays($ago)->toDateString();
 
@@ -118,5 +119,6 @@ class DatabaseSeeder extends Seeder
         }
         Models\MarketPrice::create(['product' => 'Tomatoes', 'market' => 'Mbare Musika (sample price)', 'date' => $day(1), 'price' => 0.6, 'transport_cost' => 0.07, 'expected_loss_percent' => 8]);
         $this->command?->info('Demo farm ready: demo@farm.test / demo-farm-2026');
+        $this->call(PlatformDemoSeeder::class);
     }
 }

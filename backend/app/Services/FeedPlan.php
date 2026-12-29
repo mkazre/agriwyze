@@ -135,7 +135,8 @@ class FeedPlan
     /** Saves the plan on a cycle and replaces its feeding reminders. Reminders the farmer wrote are untouched. */
     public function apply(Cycle $cycle, array $plan, array $input): void
     {
-        DB::transaction(function () use ($cycle, $plan, $input) {
+        // The reminders a plan makes belong to the plan, so they do not use up the package's own reminders.
+        app(\App\Support\Access::class)->without(fn () => DB::transaction(function () use ($cycle, $plan, $input) {
             $cycle->update(['feed_plan' => $input + ['made_on' => today()->toDateString()]]);
             Reminder::where('cycle_id', $cycle->id)->where('source', 'feeding')->delete();
             $amounts = collect($plan['groups'])->where('count', '>', 0)->map(fn ($g) => $g['name'].' ('.$g['count'].'): '.collect($g['feeds'])->reject(fn ($f) => $f['grazed'])->map(fn ($f) => $f['name'].' '.self::amount($f['daily'], $f['unit']).' a day')->implode(', '))->filter(fn ($t) => ! str_ends_with($t, ': '))->implode("\n");
@@ -160,7 +161,7 @@ class FeedPlan
             $end = $next ? $end->min($next) : $end;
             $this->remind($cycle, $plan['times'], $amounts, today(), $end->copy());
             Reminder::create(['cycle_id' => $cycle->id, 'title' => $cycle->name.': make the next feeding plan', 'details' => 'The season or the age of your animals has changed, so the amounts change too. Open the feeding guide and save a new plan. Change feed slowly.', 'time' => '07:00', 'repeat' => 'once', 'starts_on' => $end, 'source' => 'feeding']);
-        });
+        }));
     }
 
     private function seasonEnd(string $season): Carbon

@@ -1,6 +1,7 @@
 @extends('layouts.site')
 @section('title', $plan ? 'How to feed '.$plan['heads'].' '.lcfirst($plan['animal']) : 'Feeding guides')
 @section('description', 'What to feed your animals, how much and when, with costs and home-mix recipes.')
+@section('explains', '1')
 @section('body')
 <main class="wrap stack" style="padding-top:26px;padding-bottom:50px">
 <h1>{{ $plan ? 'Feeding '.lcfirst($plan['animal']) : 'What to feed, how much and when' }}</h1>

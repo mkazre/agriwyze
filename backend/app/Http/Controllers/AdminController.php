@@ -11,6 +11,7 @@ use App\Services\CycleMetrics;
 use App\Services\RationSolver;
 use App\Services\Reports;
 use App\Services\Stock;
+use App\Support\Access;
 use App\Support\CurrentFarm;
 use App\Support\Tools;
 use Illuminate\Http\Request;
@@ -68,11 +69,27 @@ class AdminController extends Controller
         ]);
     }
 
+    /** A choice that must also be switched on in the customer's package. */
+    public static function inPackage(string $prefix): \Closure
+    {
+        return fn (string $a, mixed $v, \Closure $fail) => app(Access::class)->has($prefix.$v) || $fail(\App\Support\Catalog::label($prefix.$v).' is not in your package.');
+    }
+
+    public static function sizeLimit(string $key): \Closure
+    {
+        return function (string $a, mixed $v, \Closure $fail) use ($key) {
+            $max = app(Access::class)->limit($key);
+            if ($max !== null && $v > $max) {
+                $fail('Your package allows up to '.number_format($max).' for '.lcfirst(\App\Support\Catalog::limits()[$key]['label']).'.');
+            }
+        };
+    }
+
     public static function cycleRules(): array
     {
         return [
-            'enterprise' => ['required', Rule::in(array_keys(config('enterprises.types')))], 'name' => 'required|string|max:120', 'started_on' => 'required|date',
-            'quantity' => 'nullable|integer|min:0|max:10000000', 'hectares' => 'nullable|numeric|min:0|max:1000000', 'plot_id' => ['nullable', CurrentFarm::owns(Models\Plot::class)],
+            'enterprise' => ['required', Rule::in(array_keys(config('enterprises.types'))), self::inPackage('farm.')], 'name' => 'required|string|max:120', 'started_on' => 'required|date',
+            'quantity' => ['nullable', 'integer', 'min:0', 'max:10000000', self::sizeLimit('batch_size')], 'hectares' => 'nullable|numeric|min:0|max:1000000', 'plot_id' => ['nullable', CurrentFarm::owns(Models\Plot::class)],
             'breed_variety' => 'nullable|string|max:120', 'target_price' => 'nullable|numeric|min:0',
         ];
     }
@@ -87,7 +104,7 @@ class AdminController extends Controller
                 'expected_end_on' => $def['days'] ? \Illuminate\Support\Carbon::parse($data['started_on'])->addDays($def['days']) : null,
                 'target_yield' => isset($def['target_yield_ha'], $data['hectares']) ? $def['target_yield_ha'] * $data['hectares'] : null,
             ]);
-            $metrics->schedule($cycle);
+            app(Access::class)->without(fn () => $metrics->schedule($cycle));
 
             return $cycle;
         });
@@ -112,7 +129,7 @@ class AdminController extends Controller
             'records' => $cycle->dailyRecords()->latest('date')->take(14)->get(), 'tasks' => $cycle->tasks()->orderByRaw('completed_at IS NOT NULL')->orderBy('due_on')->get(),
             'clearFrom' => $metrics->clearFrom($cycle), 'treatments' => $cycle->treatments()->latest('date')->take(8)->get(),
             'budget' => $cycle->budgets()->with('account')->get()->map(fn ($b) => [$b->account->name, $b->amount, $spent[$b->account_id]->amount ?? 0]),
-            'diagnoses' => Diagnosis::where('cycle_id', $id)->latest()->take(5)->get(),
+            'feeds' => Models\Item::where('category', 'feed')->orderBy('name')->get(), 'diagnoses' => Diagnosis::where('cycle_id', $id)->latest()->take(5)->get(),
         ]);
     }
 
@@ -126,6 +143,7 @@ class AdminController extends Controller
     {
         $record = $cycle->dailyRecords()->whereDate('date', $data['date'])->first() ?? new Models\DailyRecord(['cycle_id' => $cycle->id]);
         $record->fill(array_filter($data, fn ($v) => $v !== null) + ['user_id' => auth()->id()] + ($uuid ? ['client_uuid' => $uuid] : []))->save();
+        app(\App\Services\Links::class)->feed($record);
 
         return $record;
     }
@@ -142,7 +160,10 @@ class AdminController extends Controller
     {
         $this->can('production');
         $cycle = Cycle::findOrFail($id);
-        $data = $request->validate(['target_price' => 'nullable|numeric|min:0', 'status' => 'nullable|in:active,closed', 'passport_public' => 'nullable|boolean']);
+        $data = $request->validate(['target_price' => 'nullable|numeric|min:0', 'status' => 'nullable|in:active,closed', 'passport_public' => 'nullable|boolean', 'feed_item_id' => ['nullable', CurrentFarm::owns(Models\Item::class)]]);
+        if (! empty($data['passport_public'])) {
+            app(Access::class)->feature('passport');
+        }
         if (($data['status'] ?? null) === 'closed') {
             $data['ended_on'] = today();
         } elseif (($data['status'] ?? null) === 'active') {
@@ -206,9 +227,13 @@ class AdminController extends Controller
 
     public static function startScan(Request $request, array $data, ?string $uuid = null): Diagnosis
     {
+        $size = (int) collect($request->file('photos'))->sum(fn ($f) => $f->getSize());
+        app(Access::class)->need('scans');
+        app(Access::class)->need('storage_mb', $size / 1048576);
         $folder = 'scans/'.app(CurrentFarm::class)->id();
         $images = array_map(fn ($p) => $p->store($folder), $request->file('photos'));
         $scan = Diagnosis::create(collect($data)->except('photos')->all() + ['images' => $images, 'user_id' => auth()->id(), 'client_uuid' => $uuid, 'status' => 'queued']);
+        app(CurrentFarm::class)->farm->increment('storage_bytes', $size);
         RunDiagnosis::dispatch($scan->farm_id, $scan->id);
 
         return $scan;
@@ -266,6 +291,7 @@ class AdminController extends Controller
     {
         $this->can('finance');
         $data = $request->validate(['question' => 'required|string|max:2000']);
+        app(Access::class)->need('questions');
         set_time_limit(300);
         try {
             $answer = $advisor->answer($data['question']);
@@ -389,7 +415,7 @@ class AdminController extends Controller
 
     public static function deviceRules(): array
     {
-        return ['name' => 'required|string|max:120', 'profile' => ['required', Rule::in(array_keys(config('devices.profiles')))], 'external_id' => ['nullable', 'string', 'max:80', Rule::unique('devices')->where('farm_id', app(CurrentFarm::class)->id())], 'cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)], 'plot_id' => ['nullable', CurrentFarm::owns(Models\Plot::class)]];
+        return ['name' => 'required|string|max:120', 'profile' => ['required', Rule::in(array_keys(config('devices.profiles'))), self::inPackage('device.')], 'external_id' => ['nullable', 'string', 'max:80', Rule::unique('devices')->where('farm_id', app(CurrentFarm::class)->id())], 'cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)], 'plot_id' => ['nullable', CurrentFarm::owns(Models\Plot::class)]];
     }
 
     public function storeDevice(Request $request)
@@ -424,7 +450,7 @@ class AdminController extends Controller
     public function saveSettings(Request $request)
     {
         $this->can('settings');
-        $this->current->farm->update($request->validate(['name' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'hectares' => 'nullable|numeric|min:0', 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180', 'books_locked_until' => 'nullable|date', 'purpose' => ['sometimes', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['sometimes', Rule::in(array_keys(config('farm.experience')))]]));
+        $this->current->farm->update($request->validate(['name' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'hectares' => ['nullable', 'numeric', 'min:0', self::sizeLimit('hectares')], 'latitude' => 'nullable|numeric|between:-90,90', 'longitude' => 'nullable|numeric|between:-180,180', 'books_locked_until' => 'nullable|date', 'purpose' => ['sometimes', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['sometimes', Rule::in(array_keys(config('farm.experience')))]]));
 
         return back()->with('ok', 'Settings saved.');
     }
@@ -432,8 +458,10 @@ class AdminController extends Controller
     public function addUser(Request $request)
     {
         $this->can('settings');
-        $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:190|unique:users', 'password' => 'required|string|min:8', 'role' => ['required', Rule::in(array_keys(config('farm.roles')))]], ['email.unique' => 'That email already has an account.']);
+        $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:190|unique:users', 'password' => 'required|string|min:8', 'role' => ['required', Rule::in(array_keys(config('farm.roles'))), self::inPackage('role.')]], ['email.unique' => 'That email already has an account.']);
+        app(Access::class)->need('users');
         $user = Models\User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
+        $user->forceFill(['level' => in_array($data['role'], ['accountant', 'vet'], true) ? 3 : auth()->user()->level])->save();
         $this->current->farm->users()->attach($user->id, ['role' => $data['role']]);
 
         return back()->with('ok', "{$user->name} can now sign in.");

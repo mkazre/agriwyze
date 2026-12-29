@@ -11,7 +11,7 @@
 <input type="hidden" name="season" value="{{ $plan['season'] }}"><input type="hidden" name="milk" value="{{ $plan['milk'] }}"><input type="hidden" name="fish_g" value="{{ $plan['fish_g'] }}"><input type="hidden" name="heads" value="{{ $plan['heads'] }}">@unless($plan['phases'])@foreach($plan['groups'] as $k => $g)<input type="hidden" name="stage[{{ $k }}]" value="{{ $g['count'] }}">@endforeach @endunless
 @foreach($plan['buy'] as $k => $b)<input type="hidden" name="price[{{ $k }}]" value="{{ $b['price'] }}">@endforeach
 <label>For<select name="cycle">@foreach($running as $c)<option value="{{ $c->id }}" @selected($cycle?->id === $c->id)>{{ $c->name }}</option>@endforeach</select></label><div><button class="btn">Save and remind me at feeding times</button></div></form></div>@endif
-@include('parts.feed-plan')
+@include('parts.feed-plan', ['signed' => true])
 @endif
 </div>
 @endsection

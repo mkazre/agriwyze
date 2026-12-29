@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Help, Told } from '@/help';
 import { api, money, useFarm } from '@/lib/farm';
-import { Button, Card, Field, Note, num, Screen, T } from '@/ui';
+import { Button, C, Card, Field, F, Icon, Note, num, Screen, T } from '@/ui';
 
 type Feed = { feed: string; name: string; each: number; daily: number; unit: string; grazed: boolean };
 type Plan = {
@@ -15,7 +16,7 @@ const amount = (v: number, unit: string) => (unit === 'kg' && v < 1 ? `${Math.ro
 
 export default function Feeding() {
   const { type, cycle } = useLocalSearchParams<{ type: string; cycle?: string }>();
-  const { refresh, can } = useFarm();
+  const { refresh, can, has } = useFarm();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [heads, setHeads] = useState('');
   const [extra, setExtra] = useState('');
@@ -56,14 +57,17 @@ export default function Feeding() {
         {plan.ask && <Field label={plan.ask === 'milk' ? 'Milk from each cow a day (litres)' : 'Average weight of one fish (g)'} keyboardType="decimal-pad" value={extra} onChangeText={setExtra} />}
         <Button kind="alt" title="Work it out" busy={busy} onPress={work} />
       </Card>
-      {cycle && can('production') && <Button title="Follow this plan and remind me" busy={busy} onPress={() => void follow()} />}
-      <Card title={`Every day, ${plan.season === 'dry' ? 'dry season' : 'green season'}`}>
-        {Object.entries(plan.groups).filter(([, g]) => g.count > 0).map(([k, g]) => <View key={k} style={{ gap: 3 }}><T bold>{g.count} {g.name}</T>{g.feeds.map(f => <T key={f.feed}>{f.name}: {f.grazed ? 'as much as they graze' : `${amount(f.each, f.unit)} each, ${amount(f.daily, f.unit)} in all`}</T>)}{g.water_daily > 0 && <T>Water: {g.water_daily.toLocaleString('en-US')} L in all</T>}<T soft>{g.why}</T></View>)}
-      </Card>
-      <Card title="When">{plan.times.map(([t, w]) => <T key={t}>{t}  {w}</T>)}</Card>
-      <Card title={plan.phases ? 'Feed for the whole batch' : 'Feed for 30 days'}>{Object.entries(plan.buy).filter(([, b]) => !b.grazed && b.kg > 0).map(([k, b]) => <T key={k}>{b.name}: {amount(b.kg, b.unit)}{b.bags ? `, ${b.bags} bags of 50 kg` : ''}, {money(b.cost)}</T>)}<T bold>About {money(plan.cost)} in all</T><T soft>Example prices. Enter your own prices on the website.</T></Card>
-      <Note tone="critical">{`Safety rules\n${plan.never.map(n => `• ${n}`).join('\n')}`}</Note>
-      {plan.mixes.map(m => <Card key={m.name} title={`Mix your own: ${m.name.toLowerCase()}`}><T soft>For 100 kg, about {m.protein}% protein</T>{Object.entries(m.parts).map(([n, kg]) => <T key={n}>{n}: {kg} kg</T>)}{plan.mix_steps.map((s, i) => <T key={s} soft>{i + 1}. {s}</T>)}</Card>)}
+      {cycle && can('production') && has('feeding.plan') && <Button title="Follow this plan and remind me" busy={busy} onPress={() => void follow()} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1 }}><T big>Every day, {plan.season === 'dry' ? 'dry season' : 'green season'}</T></View><Help text="Feeding plan: what and how much every day" cycle={cycle ? Number(cycle) : undefined} /></View>
+      {Object.entries(plan.groups).filter(([, g]) => g.count > 0).map(([k, g]) => <Card key={k} title={`${g.count.toLocaleString('en-US')} ${g.name}`}>
+        {g.feeds.map(f => <View key={f.feed} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', borderTopWidth: 1, borderColor: C.line, paddingTop: 10 }}><View style={{ flex: 1 }}><T bold>{f.name}</T><T soft>{f.grazed ? 'As much as they graze' : `${amount(f.each, f.unit)} each`}</T></View>{!f.grazed && <View style={{ alignItems: 'flex-end' }}><Text style={{ fontFamily: F.heavy, fontSize: 22, color: C.leaf }}>{amount(f.daily, f.unit).replace(' ', '\u00a0')}</Text><T soft>for all</T></View>}</View>)}
+        {g.water_daily > 0 && <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', borderTopWidth: 1, borderColor: C.line, paddingTop: 10 }}><Icon name="drop" color={C.leaf} /><View style={{ flex: 1 }}><T bold>Water</T></View><T bold>{g.water_daily.toLocaleString('en-US')} L</T></View>}
+        <T soft>{g.why}</T>
+      </Card>)}
+      <Card title="When" icon="clock">{plan.times.map(([t, w]) => <View key={t} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}><Text style={{ fontFamily: F.heavy, fontSize: 16, lineHeight: 24, width: 52, color: C.leaf, fontVariant: ['tabular-nums'] }}>{t}</Text><View style={{ flex: 1 }}><Told cycle={cycle ? Number(cycle) : undefined}>{w}</Told></View></View>)}</Card>
+      <Card title={plan.phases ? 'Feed for the whole batch' : 'Feed for 30 days'}>{Object.entries(plan.buy).filter(([, b]) => !b.grazed && b.kg > 0).map(([k, b]) => <T key={k}>{b.name}: {amount(b.kg, b.unit)}{b.bags ? `, ${b.bags} ${b.bags === 1 ? 'bag' : 'bags'} of 50 kg` : ''}, {money(b.cost)}</T>)}<T bold>About {money(plan.cost)} in all</T><T soft>Example prices. Enter your own prices on the website.</T></Card>
+      <Card title="Safety rules" icon="alert">{plan.never.map(n => <Told key={n}>{n}</Told>)}</Card>
+      {plan.mixes.map(m => <Card key={m.name} title={`Mix your own: ${m.name.toLowerCase()}`}><T soft>For 100 kg, about {m.protein}% protein</T>{Object.entries(m.parts).map(([n, kg]) => <T key={n}>{n}: {kg} kg</T>)}{plan.mix_steps.map((s, i) => <Told key={s} about={s}>{`${i + 1}. ${s}`}</Told>)}</Card>)}
       <Card title="Spend less"><T>{plan.save}</T><T soft>Averages for planning. Ask your livestock officer or vet before a big change.</T></Card>
     </Screen>
   );

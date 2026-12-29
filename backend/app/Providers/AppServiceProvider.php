@@ -12,6 +12,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(\App\Support\CurrentFarm::class);
+        $this->app->scoped(\App\Support\Access::class);
     }
 
     /**

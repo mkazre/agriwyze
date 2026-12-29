@@ -1,0 +1,15 @@
+# /etc/systemd/system/agriwyze-worker.service
+# Runs Doctor scans, emails and other background work, and starts again after a crash.
+[Unit]
+Description=Agriwyze background worker
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/agriwyze/backend
+ExecStart=/usr/bin/php artisan queue:work --timeout=600 --tries=1 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

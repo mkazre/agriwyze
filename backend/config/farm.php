@@ -2,6 +2,10 @@
 
 return [
     'brand' => env('FARM_BRAND', 'Agriwyze'),
+    // Customers' own addresses: name.domain. Turn off to run everything on one address.
+    'domain' => env('APP_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+    'subdomains' => (bool) env('FARM_SUBDOMAINS', true),
+
     'purposes' => ['home' => 'Mostly to feed my family', 'market' => 'To sell and make a profit', 'both' => 'Both'],
     'experience' => ['new' => 'I am new to this. Explain things to me', 'experienced' => 'I am experienced. Keep it short'],
     'tagline' => 'Farm for profit',
@@ -18,7 +22,6 @@ return [
     'ai' => [
         'model' => env('CLAUDE_MODEL', 'claude-opus-5-6'),
         'effort' => env('CLAUDE_EFFORT', 'medium'),
-        'monthly_token_limit' => (int) env('AI_MONTHLY_TOKEN_LIMIT', 2_000_000),
     ],
 
     // Suspicion of any of these always escalates to the state veterinary or

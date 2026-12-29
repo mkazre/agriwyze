@@ -32,11 +32,11 @@ class Ledger
     }
 
     /** @param array<int, array{account: string|int, debit?: float, credit?: float, cycle_id?: ?int, memo?: ?string}> $lines */
-    public function post(string|CarbonInterface $date, string $memo, array $lines, ?Model $source = null, ?int $reverses = null): JournalEntry
+    public function post(string|CarbonInterface $date, string $memo, array $lines, ?Model $source = null, ?int $reverses = null, ?string $kind = null): JournalEntry
     {
         $date = Carbon::parse($date)->startOfDay();
 
-        return DB::transaction(function () use ($date, $memo, $lines, $source, $reverses) {
+        return DB::transaction(function () use ($date, $memo, $lines, $source, $reverses, $kind) {
             // Locking the farm row serialises numbering and the period check.
             $farm = $this->current->farm->newQuery()->lockForUpdate()->findOrFail($this->current->id());
             if ($farm->books_locked_until && $date->lte($farm->books_locked_until)) {
@@ -80,6 +80,7 @@ class Ledger
                 'source_id' => $source?->getKey(),
                 'reverses_id' => $reverses,
                 'user_id' => auth()->id(),
+                'memo_kind' => $kind,
             ]);
             $entry->lines()->createMany($rows);
 
@@ -106,7 +107,7 @@ class Ledger
         return $this->post($date, $memo, [
             ['account' => $debit, 'debit' => $amount, 'cycle_id' => $cycleId],
             ['account' => $credit, 'credit' => $amount, 'cycle_id' => $cycleId],
-        ]);
+        ], kind: 'cash');
     }
 
     public function totals(Invoice $invoice): void

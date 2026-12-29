@@ -28,3 +28,9 @@ function kpi(array $k): string
 
     return trim($v.($k['unit'] === '%' ? '%' : ' '.$k['unit']));
 }
+
+/** A small help icon that explains an instruction in plain English and offers a chat with Agriwyze AI. */
+function help(string $text, ?int $cycle = null): HtmlString
+{
+    return new HtmlString('<button type="button" class="help" data-help="'.e($text).'"'.($cycle ? ' data-cycle="'.$cycle.'"' : '').' aria-label="Explain this: '.e(\Illuminate\Support\Str::limit($text, 60)).'">?</button>');
+}

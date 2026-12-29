@@ -37,4 +37,6 @@ return [
         ],
     ],
 
+    // https://www.paynow.co.zw : keys come from Receive Money, Integration Keys
+    'paynow' => ['id' => env('PAYNOW_ID'), 'key' => env('PAYNOW_KEY')],
 ];

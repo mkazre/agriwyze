@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { router } from 'expo-router';
 import { AccessibilityInfo, ActivityIndicator, Animated, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { ICONS, type IconName } from './icons';
 import { money, useFarm, type Kpi } from './lib/farm';
 
@@ -29,33 +30,35 @@ function Appear({ children }: { children: ReactNode }) {
       if (still) return at.setValue(1);
       running.current = Animated.timing(at, { toValue: 1, duration: 320, useNativeDriver: true });
       running.current.start();
-    });
+    }).catch(() => at.setValue(1)); // never leave a card hidden
     return () => running.current?.stop();
   }, [at]);
   return <Animated.View style={{ opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>{children}</Animated.View>;
 }
 
 export function Screen({ children }: { children: ReactNode }) {
-  const { refresh, online, waiting, problems, clearProblems } = useFarm();
+  const { refresh, online, waiting, problems, clearProblems, locked } = useFarm();
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refresh()} />}>
       {(!online || waiting > 0) && <Note tone="warning" icon={online ? 'clock' : 'wifioff'}>{online ? '' : 'Working offline. '}{waiting ? `${waiting} saved on this phone, waiting to send.` : 'Showing your last saved data.'}</Note>}
+      {locked !== '' && <Note tone="warning" icon="lock">{locked}</Note>}
       {problems.length > 0 && <Pressable accessibilityRole="button" accessibilityHint="Dismisses this message" onPress={clearProblems}><Note tone="critical">{`Not saved: ${problems.join(' ')} Tap to dismiss.`}</Note></Pressable>}
       {children}
     </ScrollView>
   );
 }
 export const Card = ({ title, icon, children }: { title?: string; icon?: string; children: ReactNode }) => <Appear><View style={s.card}>{title && <View style={s.title}>{icon && <View style={s.badge}><Icon name={icon} color={C.leaf} /></View>}<Text accessibilityRole="header" style={s.h2}>{title}</Text></View>}{children}</View></Appear>;
-export const T = ({ children, soft, bold, big }: { children: ReactNode; soft?: boolean; bold?: boolean; big?: boolean }) => <Text style={[s.text, soft && { color: C.soft }, bold && { fontFamily: F.bold }, big && s.big]}>{children}</Text>;
-export const Note = ({ tone, icon, children }: { tone: Tone; icon?: IconName; children: ReactNode }) => <View style={[s.note, { backgroundColor: tones[tone][1] }]}><Icon name={icon ?? toneIcons[tone] ?? 'bell'} color={tones[tone][0]} /><Text style={[s.text, { color: tones[tone][0], fontFamily: F.semi, flex: 1 }]}>{children}</Text></View>;
-export const Tag = ({ tone = 'plain', children }: { tone?: Tone; children: ReactNode }) => { const icon = toneIcons[tone]; return <View style={[s.tag, { backgroundColor: tones[tone][1] }]}>{icon && <Icon name={icon} size={14} color={tones[tone][0]} />}<Text style={{ color: tones[tone][0], fontFamily: F.bold, fontSize: 14 }}>{children}</Text></View>; };
+export const T = ({ children, soft, light, bold, big }: { children: ReactNode; soft?: boolean; light?: boolean; bold?: boolean; big?: boolean }) => <Text style={[s.text, soft && { color: C.soft }, light && { color: '#c3d2ca' }, bold && { fontFamily: F.bold }, big && s.big]}>{children}</Text>;
+export const Note = ({ tone, icon, end, children }: { tone: Tone; icon?: IconName; end?: ReactNode; children: ReactNode }) => <View style={[s.note, { backgroundColor: tones[tone][1] }]}><Icon name={icon ?? toneIcons[tone] ?? 'bell'} color={tones[tone][0]} /><Text style={[s.text, { color: tones[tone][0], fontFamily: F.semi, flex: 1 }]}>{children}</Text>{end}</View>;
+/** Use "mid" beside a button, so both sit on one line. */
+export const Tag = ({ tone = 'plain', mid, children }: { tone?: Tone; mid?: boolean; children: ReactNode }) => { const icon = toneIcons[tone]; return <View style={[s.tag, { backgroundColor: tones[tone][1] }, mid && { alignSelf: 'center' }]}>{icon && <Icon name={icon} size={14} color={tones[tone][0]} />}<Text style={{ color: tones[tone][0], fontFamily: F.bold, fontSize: 14 }}>{children}</Text></View>; };
 export const Row = ({ children }: { children: ReactNode }) => <View style={s.row}>{children}</View>;
 
-export function Button({ title, onPress, kind = 'main', icon, busy, disabled }: { title: string; onPress: () => void; kind?: 'main' | 'alt' | 'lime'; icon?: IconName; busy?: boolean; disabled?: boolean }) {
+export function Button({ title, label, onPress, kind = 'main', icon, busy, disabled }: { title: string; label?: string; onPress: () => void; kind?: 'main' | 'alt' | 'lime'; icon?: IconName; busy?: boolean; disabled?: boolean }) {
   const off = busy || disabled;
   const color = kind === 'main' ? '#fff' : C.ink;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? title} accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
       style={({ pressed }) => [s.btn, kind === 'alt' && s.alt, kind === 'lime' && { backgroundColor: C.lime }, { opacity: off ? 0.55 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
       {busy ? <ActivityIndicator color={color} /> : icon && <Icon name={icon} color={color} />}
       <Text style={[s.btnText, { color }]}>{title}</Text>
@@ -65,20 +68,43 @@ export function Button({ title, onPress, kind = 'main', icon, busy, disabled }: 
 export const Field = ({ label, ...props }: { label: string } & TextInputProps) => <View style={{ gap: 4 }}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} placeholderTextColor="#66756c" {...props} style={[s.input, props.multiline && { minHeight: 90, textAlignVertical: 'top' }]} /></View>;
 
 /** Tap-to-choose list. Easier outdoors than a dropdown. */
-export function Choice<V extends string | number>({ label, options, value, onChange }: { label: string; options: [V, string][]; value: V | null; onChange: (v: V) => void }) {
+export function Choice<V extends string | number>({ label, options, value, many, onChange }: { label: string; options: [V, string][]; value: V | null; many?: V[]; onChange: (v: V) => void }) {
   return (
-    <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={{ gap: 6 }} accessibilityRole={many ? undefined : 'radiogroup'} accessibilityLabel={label}>
       <Text style={s.label}>{label}</Text>
-      <View style={s.row}>{options.map(([v, text]) => (
-        <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} onPress={() => onChange(v)} style={[s.chip, v === value && { backgroundColor: C.deep, borderColor: C.deep }]}>
-          {v === value && <Icon name="check" size={16} color="#fff" />}<Text style={{ color: v === value ? '#fff' : C.ink, fontSize: 16, fontFamily: F.semi }}>{text}</Text>
+      <View style={s.row}>{options.map(([v, text]) => { const on = many ? many.includes(v) : v === value; return (
+        <Pressable key={v} accessibilityRole={many ? 'checkbox' : 'radio'} accessibilityState={{ checked: on }} onPress={() => onChange(v)} style={[s.chip, on && { backgroundColor: C.deep, borderColor: C.deep }]}>
+          {on && <Icon name="check" size={16} color="#fff" />}<Text style={{ color: on ? '#fff' : C.ink, fontSize: 16, fontFamily: F.semi }}>{text}</Text>
         </Pressable>
-      ))}</View>
+      ); })}</View>
     </View>
   );
 }
+/** How sure the Doctor is, as a ring. The number is always written too. */
+export function Ring({ value, size = 116 }: { value: number; size?: number }) {
+  const r = size / 2 - 7; const round = 2 * Math.PI * r;
+  const color = value >= 75 ? C.good : value >= 50 ? '#d97a2b' : C.crit;
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={`${value} percent sure`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}><Circle cx={size / 2} cy={size / 2} r={r} stroke="#e4ebe6" strokeWidth={11} fill="none" /><Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={11} strokeLinecap="round" fill="none" strokeDasharray={`${(round * value) / 100} ${round}`} /></Svg>
+      <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.heavy, fontSize: 26, color: C.ink, lineHeight: 30 }}>{value}%</Text><Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.bold, fontSize: 13, color: C.soft }}>sure</Text>
+    </View>
+  );
+}
+/** One line to tap: icon, name, a few words, arrow. */
+export const Line = ({ icon, title, about, badge, onPress }: { icon: string; title: string; about?: string; badge?: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 56, paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
+    <View style={s.badge}><Icon name={icon} color={C.leaf} /></View><View style={{ flex: 1 }}><T bold>{title}</T>{!!about && <T soft>{about}</T>}</View>{!!badge && <Tag tone="warning">{badge}</Tag>}<Icon name="arrow" size={18} color={C.soft} />
+  </Pressable>
+);
+/** The dark card for the one next step. */
+export const Nudge = ({ small, title, why, children }: { small: string; title: string; why: string; children: ReactNode }) => (
+  <View style={[s.card, { backgroundColor: C.deep, borderColor: C.deep }]}><Text style={{ color: C.lime, fontFamily: F.bold, fontSize: 14 }}>{small}</Text><Text accessibilityRole="header" style={[s.h2, { color: '#fff' }]}>{title}</Text><Text style={[s.text, { color: '#c3d2ca' }]}>{why}</Text>{children}</View>
+);
+export const go = (to: string) => router.push(to as never);
 export const show = (k: Kpi) => k.unit === 'money' ? (Math.abs(k.value) < 1 && k.value ? `$${k.value.toFixed(3)}` : money(k.value)) : `${k.value.toLocaleString('en-US')}${k.unit === '%' ? '%' : k.unit ? ' ' + k.unit : ''}`;
-export const Kpis = ({ items }: { items: Kpi[] }) => <View style={s.row}>{items.map(k => <View key={k.label} style={s.kpi}><Text style={{ color: C.soft, fontSize: 14, fontFamily: F.semi }}>{k.label}</Text><Text style={{ fontSize: 22, color: C.ink, fontFamily: F.heavy, fontVariant: ['tabular-nums'] }}>{show(k)}</Text>{k.state && <Tag tone={k.state}>{{ good: 'On target', warning: 'Watch', critical: 'Act' }[k.state]}</Tag>}</View>)}</View>;
+const parts = (k: Kpi) => { const t = show(k); const i = t.indexOf(' '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1).replace(/ /g, '\u00a0')]; };
+export const Kpis = ({ items }: { items: Kpi[] }) => <View style={[s.row, { alignItems: 'stretch' }]}>{items.map(k => <View key={k.label} style={s.kpi}><Text style={{ color: C.soft, fontSize: 14, fontFamily: F.semi }}>{k.label}</Text><Text style={{ fontSize: 22, color: C.ink, fontFamily: F.heavy, fontVariant: ['tabular-nums'] }}>{parts(k)[0]}{parts(k)[1] !== '' && <Text style={{ fontSize: 14, fontFamily: F.bold, color: C.soft }}>{'\u00a0'}{parts(k)[1]}</Text>}</Text>{k.state && <Tag tone={k.state}>{{ good: 'On target', warning: 'Watch', critical: 'Act' }[k.state]}</Tag>}</View>)}</View>;
 export const num = (t: string) => { const v = Number(t.replace(',', '.')); return t.trim() && Number.isFinite(v) ? v : null; };
 
 const s = StyleSheet.create({

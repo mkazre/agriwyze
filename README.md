@@ -1,22 +1,30 @@
 # Agriwyze
 
-Farm planning, accounts, an AI Doctor and sensor readings.
+Farm records, accounts, an AI Doctor, a store and sensor readings, sold as a subscription. For families who farm to eat and for commercial farmers.
 
 - `backend/` Laravel 12: public website, admin panel and the API
 - `mobile/` Expo SDK 58: phone app
 - `docs/design-brief.md` every screen, for the redesign
-- `docs/hardware-sourcing.md` devices to buy from China, prices and what is unproven
+- `docs/go-live.md` server, wildcard certificate, payments and first checks
+- `docs/hardware-sourcing.md` devices to buy from China under our brand
 
 ## Run it on this computer (Windows)
 
-Double-click `start-local.bat`. It opens the site, the background worker and a browser preview of the phone app.
+Double-click `start-local.bat`. It opens the site, the background worker, the daily jobs and a browser preview of the phone app.
 
 | What | Address |
 |---|---|
 | Website and admin | http://localhost:8000 |
 | Phone app preview | http://localhost:8081 |
 
-Demo sign-in for both: `demo@farm.test` / `demo-farm-2026`. All demo figures are made up.
+| Who | Email | Password |
+|---|---|---|
+| A farmer (site and phone) | `demo@farm.test` | `demo-farm-2026` |
+| Our own team, super admin (site) | `admin@farm.test` | `agriwyze-admin-2026` |
+
+All demo figures, suppliers and products are made up. Emails, such as sign-in codes, are written to `backend/storage/logs/laravel.log`.
+
+On this computer each farm opens at an address such as `demo-farm.localhost:8000`. Chrome and Edge find these by themselves. If yours does not, set `FARM_SUBDOMAINS=false` in `backend/.env`.
 Reset the demo with `php artisan migrate:fresh --seed` in `backend/`. This deletes everything in the local database.
 
 First time on another computer:
@@ -28,6 +36,17 @@ First time on another computer:
     php artisan migrate --seed
     cd ../mobile
     npm install
+
+## How the business side works
+
+- **Packages.** Super admin, Packages. Every feature is a switch and every amount has a limit. An empty limit means no limit, 0 means none. One customer can have their own exceptions.
+- **One place decides.** `backend/app/Support/Catalog.php` lists the features, limits and which page needs which. `Access.php` enforces them for the site and the phone. A new page that is not in the list is refused, so nothing is given away by accident.
+- **States.** Trial, active, late, ended, paused. After the end, people can read everything but change nothing.
+- **Our own books.** Subscriptions, store sales, commissions and partner fees post themselves into our company accounts. Yearly payments become income month by month.
+- **Store.** We or a supplier send the goods. When an order is delivered, it lands in the farmer's stock and accounts. Preferred partners show first and are always marked "Paid partner".
+- **Growing with the farmer.** `Support/Journey.php` holds the setup steps, the tour and the rules for when a new tool is introduced.
+- **Help.** Written explanations are in `backend/config/help.php`. After changing them, the phone gets them at its next start.
+- **Ask Agriwyze AI.** It has our name, gives no links and offers a help ticket when it cannot answer. The rules are in `Claude::HOUSE`.
 
 ## Turn on the AI
 
@@ -56,6 +75,8 @@ Reminders ring on phones through the phone's own alarms. Each time the app opens
     cd mobile && npm run typecheck && npx expo lint && npm test
 
 ## Before going online
+
+Follow `docs/go-live.md`. Also:
 
 - Use MySQL or PostgreSQL, HTTPS, `APP_ENV=production` and `APP_DEBUG=false`. Only SQLite has been tested.
 - Do not seed the demo account.

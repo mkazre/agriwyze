@@ -1,0 +1,21 @@
+# Wildcard certificate for every customer address. Replace agriwyze.example with your domain.
+# Caddy needs a build with your DNS company's plugin (here Cloudflare), because a wildcard
+# certificate can only be proven through DNS. The token needs only "edit DNS" for this one domain.
+{
+	email you@agriwyze.example
+}
+
+agriwyze.example, *.agriwyze.example {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	root * /var/www/agriwyze/backend/public
+	encode zstd gzip
+	php_fastcgi unix//run/php/php8.2-fpm.sock {
+		read_timeout 320s
+	}
+	file_server
+	request_body {
+		max_size 40MB
+	}
+}

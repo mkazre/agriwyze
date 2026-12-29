@@ -67,11 +67,17 @@ class Forum
             return $old;
         }
 
-        return Post::create(['community_id' => $c->id, 'user_id' => $u->id, 'client_uuid' => $uuid, 'kind' => $kind, 'body' => $body, 'photos' => array_map($this->storePhoto(...), array_values($photos))]);
+        $access = app(\App\Support\Access::class);
+        if (app(\App\Support\CurrentFarm::class)->id()) {
+            $access->need('posts');
+            $access->need('storage_mb', collect($photos)->sum(fn ($f) => $f->getSize()) / 1048576);
+        }
+
+        return Post::create(['community_id' => $c->id, 'user_id' => $u->id, 'client_uuid' => $uuid, 'kind' => $kind, 'body' => $body, 'photos' => array_map(self::storePhoto(...), array_values($photos))]);
     }
 
     /** Redraws the picture, which drops the GPS position and other details phones hide in photos. */
-    private function storePhoto(UploadedFile $file): string
+    public static function storePhoto(UploadedFile $file): string
     {
         ini_set('memory_limit', '256M');
         $size = getimagesize($file->getRealPath());
@@ -91,7 +97,9 @@ class Forum
         ob_start();
         imagejpeg($img, null, 82);
         $path = 'community/'.Str::random(40).'.jpg';
-        Storage::put($path, ob_get_clean());
+        $jpeg = ob_get_clean();
+        Storage::put($path, $jpeg);
+        app(\App\Support\CurrentFarm::class)->farm?->increment('storage_bytes', strlen($jpeg));
 
         return $path;
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\StartController;
 use App\Models;
 use App\Models\Cycle;
 use App\Models\Device;
@@ -13,13 +14,15 @@ use App\Models\Farm;
 use App\Models\User;
 use App\Services\Advisor;
 use App\Services\CycleMetrics;
-use App\Services\FarmSetup;
 use App\Services\FeedPlan;
 use App\Services\Ledger;
 use App\Services\Reports;
 use App\Services\Season;
 use App\Services\Telemetry;
+use App\Support\Access;
 use App\Support\CurrentFarm;
+use App\Support\Instance;
+use App\Support\Journey;
 use App\Support\Tools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,26 +40,41 @@ class ApiController extends Controller
     public function login(Request $request)
     {
         $data = $request->validate(['email' => 'required|email', 'password' => 'required', 'device' => 'nullable|string|max:80']);
-        $user = User::where('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        $user = AuthController::find($data['email']);
+        // The same work for an unknown email, so timing does not reveal who has an account.
+        $ok = Hash::check($data['password'], $user->password ?? '$2y$12$Q4bJ0y1v0b8a3n4kq4cS3uE4Yq6yqz1Gm4rj1nQwq4r9Wq6y8u1aK');
+        if (! $user || ! $ok) {
             throw ValidationException::withMessages(['email' => 'That email and password do not match.']);
         }
 
         return $this->session($user, $data['device'] ?? 'mobile');
     }
 
-    public function register(Request $request, FarmSetup $setup)
+    /** Sign in without a password: the email is enough, plus the code sent to it. */
+    public function loginCode(Request $request)
     {
-        $data = $request->validate(AuthController::rules());
-        $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
-        $setup->create($user, ['name' => $data['farm'], 'region' => $data['region'] ?? null, 'purpose' => $data['purpose'] ?? 'both', 'experience' => $data['experience'] ?? 'new']);
+        AuthController::sendCode($request->validate(['email' => 'required|email'])['email']);
+
+        return ['message' => 'If that email has an account, a code is on its way.'];
+    }
+
+    public function loginCheck(Request $request)
+    {
+        $d = $request->validate(['email' => 'required|email', 'code' => 'required|string|max:10', 'device' => 'nullable|string|max:80']);
+
+        return $this->session(AuthController::checkCode($d['email'], $d['code']), $d['device'] ?? 'mobile');
+    }
+
+    public function register(Request $request)
+    {
+        [$user] = AuthController::join($request->validate(AuthController::rules()));
 
         return response()->json($this->session($user, 'mobile'), 201);
     }
 
     private function session(User $user, string $device): array
     {
-        return ['token' => $user->createToken($device, ['*'], now()->addDays(180))->plainTextToken, 'user' => $user->only('id', 'name', 'email'), 'farms' => $user->farms->map(fn ($f) => ['id' => $f->id, 'name' => $f->name, 'role' => $f->pivot->role])];
+        return ['token' => $user->createToken($device, ['*'], now()->addDays(180))->plainTextToken, 'user' => $user->only('id', 'name', 'email'), 'farms' => $user->farms->map(fn ($f) => ['id' => $f->id, 'name' => $f->name, 'role' => $f->pivot->role, 'address' => Instance::shown($f)])->values()];
     }
 
     public function logout(Request $request)
@@ -74,8 +92,22 @@ class ApiController extends Controller
         $hide = ['income', 'cost', 'margin', 'unit_cost', 'cost_head', 'cost_ha', 'cost_day', 'cost_tray'];
         $month = $finance ? $reports->profitAndLoss(now()->startOfMonth()->toDateString(), null) : null;
 
+        $user = request()->user();
+        $access = app(Access::class);
+        $journey = app(Journey::class);
+        $asked = ['doctor', 'advisor', 'community', 'community.post', 'feeding', 'feeding.plan', 'store', 'tools', 'devices', 'm.animals', 'm.animal-events', 'records', 'batches', 'finance.cash', 'help.chat', 'season', 'm.tasks', 'm.reminders'];
+
         return [
-            'farm' => $this->current->farm->only('id', 'name', 'region', 'currency'),
+            'farm' => $this->current->farm->only('id', 'name', 'region', 'currency', 'purpose', 'experience') + ['address' => Instance::shown($this->current->farm), 'onboarded' => (bool) $this->current->farm->onboarded_at, 'owner' => $this->current->role === 'owner'],
+            'user' => $user->only('id', 'name', 'level'),
+            'plan' => ['name' => $access->subscription()?->package->name, 'state' => $access->state(), 'ends' => $access->subscription()?->endsAt()?->toDateString()],
+            'features' => array_values(array_filter($asked, fn ($k) => $access->has($k))),
+            // Tools this person has reached. The rest wait behind "Show every tool".
+            'shown' => collect($journey->menu($user)[0])->flatMap(fn ($s) => $s[1])->pluck(0)->values(),
+            'toured' => $journey->tourState($user)['done'],
+            'setup' => $journey->setup($user),
+            'hint' => $journey->next($user),
+            'answers' => Models\Ticket::where('user_id', $user->id)->where('unread', true)->count(),
             'areas' => collect(['production', 'stock', 'people', 'devices', 'doctor', 'finance', 'settings'])->filter(fn ($a) => $this->current->allows($a))->values(),
             'money' => $finance ? ['cash' => round($reports->balances(null, null)->where('group', 'cash')->sum('balance'), 2), 'income' => $month['total_income'], 'cost' => $month['total_cost'], 'profit' => $month['net']] : null,
             'accounts' => $finance ? Models\Account::where('active', true)->orderBy('code')->get(['id', 'code', 'name', 'type', 'group']) : [],
@@ -91,6 +123,27 @@ class ApiController extends Controller
             'season' => Season::month(today()->month, Cycle::where('status', 'active')->distinct()->pluck('enterprise')->all()),
             'devices' => Device::where('active', true)->get(['id', 'name', 'profile', 'external_id', 'cycle_id']),
         ];
+    }
+
+    /** The first questions, answered on the phone. */
+    public function welcome(Request $request, CycleMetrics $metrics)
+    {
+        abort_unless($this->current->role === 'owner', 403, 'Only the owner can set up the farm.');
+        StartController::onboard($request->user(), $request->validate(StartController::welcomeRules()), $metrics);
+
+        return ['ok' => true];
+    }
+
+    public function enterprises(Access $access)
+    {
+        return ['feeding' => array_keys(config('feeding.guides')), 'types' => collect(config('enterprises.types'))->filter(fn ($t, $k) => $access->has("farm.$k"))->map(fn ($t, $k) => ['key' => $k, 'name' => $t['name'], 'icon' => $t['icon'], 'group' => $t['group'], 'unit' => $t['unit'] ?? 'hectares', 'crop' => $t['engine'] === 'crop'])->values()];
+    }
+
+    public function startCycle(Request $request, CycleMetrics $metrics)
+    {
+        abort_unless($this->current->allows('production'), 403, 'Your role cannot start a batch.');
+
+        return response()->json(AdminController::startCycle($request->validate(AdminController::cycleRules()), $metrics)->only('id', 'name'), 201);
     }
 
     public function animal(string $code)
@@ -146,6 +199,11 @@ class ApiController extends Controller
         if (! $area || ! $this->current->allows($area)) {
             throw ValidationException::withMessages(['type' => 'Your role cannot do this.']);
         }
+        $access = app(\App\Support\Access::class);
+        $feature = \App\Support\Catalog::SYNC[$type];
+        if ($access->state() === 'ended' || ! $access->has($feature)) {
+            throw ValidationException::withMessages(['type' => $access->state() === 'ended' ? 'Not saved: your subscription has ended.' : \App\Support\Catalog::label($feature).' is not in your package.']);
+        }
         switch ($type) {
             case 'record':
                 $d = $check(['cycle_id' => ['required', CurrentFarm::owns(Cycle::class)]] + AdminController::recordRules());
@@ -165,6 +223,7 @@ class ApiController extends Controller
                 break;
             case 'money':
                 $d = $check(['direction' => 'required|in:in,out', 'date' => 'required|date|before_or_equal:today', 'account_id' => ['required', CurrentFarm::owns(Models\Account::class)], 'cash_id' => ['required', Rule::exists('accounts', 'id')->where('farm_id', $this->current->id())->where('group', 'cash')], 'amount' => 'required|numeric|min:0.01', 'memo' => 'required|string|max:255', 'cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)]]);
+                $access->need('cash_entries');
                 $ledger->cash($d['direction'], $d['date'], (int) $d['account_id'], (int) $d['cash_id'], (float) $d['amount'], $d['memo'], isset($d['cycle_id']) ? (int) $d['cycle_id'] : null);
                 break;
             case 'reading':
@@ -214,11 +273,12 @@ class ApiController extends Controller
     {
         abort_unless($this->current->allows('finance'), 403, 'Your role cannot use the adviser.');
         $q = $request->validate(['question' => 'required|string|max:2000'])['question'];
+        app(\App\Support\Access::class)->need('questions');
         set_time_limit(300);
         try {
             $answer = $advisor->answer($q);
         } catch (RuntimeException $e) {
-            return response()->json(['message' => $e->getMessage()], 503);
+            return response()->json(['message' => $e->getMessage(), 'ticket' => true], 503);
         }
         Models\AdvisorMessage::create(['question' => $q, 'answer' => $answer, 'user_id' => auth()->id()]);
 
@@ -233,6 +293,8 @@ class ApiController extends Controller
         $key = (string) $request->header('X-Device-Key');
         abort_unless($device?->key_hash && $key !== '' && hash_equals($device->key_hash, hash('sha256', $key)), 401, 'Unknown device or key.');
         $this->current->set(Farm::findOrFail($device->farm_id), 'none');
+        $access = app(\App\Support\Access::class);
+        abort_if(in_array($access->state(), ['ended', 'suspended'], true) || ! $access->has('devices'), 402, 'This farm\'s subscription does not include devices.');
 
         if ($device->profile === 'generic_json') {
             $d = $request->validate(['values' => 'required|array|max:40', 'at' => 'nullable|date', 'id' => 'nullable|string|max:80']);

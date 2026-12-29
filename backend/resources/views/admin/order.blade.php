@@ -1,0 +1,9 @@
+@extends('layouts.admin')
+@section('title', "Order {$o->number}")
+@section('body')
+<div class="cols"><div class="card"><span class="tag {{ ['placed' => 'warning', 'delivered' => 'good', 'cancelled' => 'critical'][$o->status] ?? '' }}">{{ \App\Models\Order::STATUS[$o->status] }}</span>@if($c?->status === 'review') <span class="tag">We are checking your payment</span>@endif
+<table style="margin-top:12px"><tr><th>Goods</th><th class="num">Packs</th><th class="num">Price</th></tr>@foreach($o->lines as $l)<tr><td>{{ $l->name }}</td><td class="num">{{ $l->quantity }}</td><td class="num">{{ money($l->net + $l->tax) }}</td></tr>@endforeach<tr class="sum"><td colspan="2">Total with tax</td><td class="num">{{ money($o->total) }}</td></tr></table></div>
+<div class="card"><h2>Delivery</h2><p>{{ $o->contact_name }}, {{ $o->phone }}<br>{!! nl2br(e($o->address)) !!}</p>@if($o->tracking)<p><strong>Tracking:</strong> {{ $o->tracking }}</p>@endif @if($o->prescription_status)<p>Prescription: {{ ['waiting' => 'we are checking it', 'approved' => 'approved', 'refused' => 'not accepted, please ask our team'][$o->prescription_status] }}</p>@endif
+<div class="row">@if($pay)<a class="btn" href="{{ $pay }}">Pay {{ money($o->total) }}</a>@endif @if($o->status === 'shipped')<form method="post" action="/admin/store/orders/{{ $o->number }}/received" data-confirm="Has everything arrived?">@csrf<button class="btn">It has arrived</button></form>@endif @if($o->status === 'placed')<form method="post" action="/admin/store/orders/{{ $o->number }}/cancel" data-confirm="Cancel this order?">@csrf<button class="btn red">Cancel order</button></form>@endif</div>
+@if($o->farm_invoice_id)<p><a href="/admin/finance/invoice/{{ $o->farm_invoice_id }}">See it in your accounts</a></p>@endif<p class="small"><a href="/admin/support?about=Order {{ $o->number }}">Something wrong? Ask our team</a></p></div></div>
+@endsection

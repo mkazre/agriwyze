@@ -24,6 +24,10 @@ class CurrentFarm
 
     public function allows(string $area): bool
     {
+        // Some sections have a master switch in the customer's package.
+        if (in_array($area, ['finance', 'doctor', 'devices'], true) && $this->farm && ! app(Access::class)->has($area)) {
+            return false;
+        }
         $areas = config("farm.roles.{$this->role}", []);
 
         return in_array('*', $areas, true) || in_array($area, $areas, true);

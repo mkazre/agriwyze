@@ -10,7 +10,7 @@
 <label>Cycle<select name="cycle_id">@include('parts.options', ['rows' => $cycles, 'value' => request('cycle')])</select></label><label>Animal<select name="animal_id">@include('parts.options', ['rows' => $animals])</select></label>
 <label>Follow-up to<select name="previous_id"><option value="">Not a follow-up</option>@foreach($scans->where('status', 'done') as $s)<option value="{{ $s->id }}" @selected(request('previous') == $s->id)>{{ $s->created_at->format('j M') }}: {{ $s->result['diagnosis'] }}</option>@endforeach</select></label>
 <div class="wide"><button class="btn" data-wait="Sending photos">Diagnose</button></div></form>
-<p class="small muted">Results are guidance, not a veterinary or laboratory diagnosis. Photos and the linked farm records are sent to Anthropic's Claude for analysis.</p></div>
+<p class="small muted">Results are guidance, not a veterinary or laboratory diagnosis. Photos and the linked farm records are sent to an outside AI service for analysis.</p></div>
 <div class="card"><h2>Recent scans</h2><ul class="list">@forelse($scans as $s)<li><div><a href="/admin/doctor/{{ $s->id }}">{{ $s->result['diagnosis'] ?? ucfirst($s->status) }}</a><div class="small muted">{{ $s->species }}, {{ $s->created_at->format('j M Y H:i') }}</div></div>@if($s->result)<span class="tag {{ ['emergency' => 'critical', 'today' => 'critical', 'this_week' => 'warning', 'monitor' => 'good'][$s->result['urgency']] }}">{{ ['emergency' => 'Emergency', 'today' => 'Act today', 'this_week' => 'This week', 'monitor' => 'Monitor'][$s->result['urgency']] }}</span>@endif</li>@empty<li class="muted">Your scans will appear here.</li>@endforelse</ul></div>
 </div>
 @endsection

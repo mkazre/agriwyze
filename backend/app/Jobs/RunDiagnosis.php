@@ -43,7 +43,7 @@ class RunDiagnosis implements ShouldQueue
                     'body' => $result['notifiable'] ? 'This may be a reportable disease. Do not move or sell. Call the state veterinary or plant health office now.' : 'Act now and call a vet or agronomist.']);
             }
             if ($result['rescan_days'] > 0 && $result['cause_type'] !== 'healthy') {
-                Task::create(['cycle_id' => $d->cycle_id, 'title' => "Re-scan: {$result['diagnosis']}", 'instructions' => 'Take the same photos again so the Doctor can compare progress.', 'due_on' => today()->addDays(min(60, $result['rescan_days']))]);
+                app(\App\Support\Access::class)->without(fn () => Task::create(['cycle_id' => $d->cycle_id, 'title' => "Re-scan: {$result['diagnosis']}", 'instructions' => 'Take the same photos again so the Doctor can compare progress.', 'due_on' => today()->addDays(min(60, $result['rescan_days']))]));
             }
         } finally {
             $current->set($farm, $role);

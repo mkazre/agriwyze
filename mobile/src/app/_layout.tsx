@@ -2,6 +2,7 @@ import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800Ext
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FarmProvider, useFarm } from '@/lib/farm';
+import { HelpProvider } from '@/help';
 import { C, F } from '@/ui';
 
 function Routes() {
@@ -19,8 +20,20 @@ function Routes() {
         <Stack.Screen name="feeding/[type]" options={{ title: 'Feeding plan' }} />
         <Stack.Screen name="community/[slug]" options={{ title: 'Community' }} />
         <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
+        <Stack.Screen name="welcome" options={{ title: 'Your farm' }} />
+        <Stack.Screen name="tour" options={{ title: 'Guided tour' }} />
+        <Stack.Screen name="setup" options={{ title: 'Getting started' }} />
+        <Stack.Screen name="new" options={{ title: 'Start something new' }} />
+        <Stack.Screen name="devices" options={{ title: 'Devices' }} />
+        <Stack.Screen name="feeding/index" options={{ title: 'Feeding guides' }} />
+        <Stack.Screen name="store/index" options={{ title: 'Store' }} />
+        <Stack.Screen name="store/basket" options={{ title: 'Basket' }} />
+        <Stack.Screen name="store/orders" options={{ title: 'My orders' }} />
+        <Stack.Screen name="support/index" options={{ title: 'Help tickets' }} />
+        <Stack.Screen name="support/[id]" options={{ title: 'Help ticket' }} />
         <Stack.Screen name="ask" options={{ title: 'Profit adviser' }} />
       </Stack.Protected>
+      <Stack.Protected guard={state === 'choose'}><Stack.Screen name="choose" options={{ title: 'Your farms' }} /></Stack.Protected>
       <Stack.Protected guard={state === 'out'}><Stack.Screen name="login" options={{ headerShown: false }} /></Stack.Protected>
     </Stack>
   );
@@ -29,5 +42,5 @@ export default function Layout() {
   const [ready, failed] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   // If a font cannot load, carry on with the phone's own.
   if (!ready && !failed) return null;
-  return <FarmProvider><StatusBar style="dark" /><Routes /></FarmProvider>;
+  return <FarmProvider><StatusBar style="dark" /><HelpProvider><Routes /></HelpProvider></FarmProvider>;
 }

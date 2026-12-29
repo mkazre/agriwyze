@@ -25,6 +25,7 @@ abstract class FarmModel extends Model
         static::creating(function (self $model) {
             $model->farm_id = app(CurrentFarm::class)->id()
                 ?? throw new \LogicException('No farm selected.');
+            app(\App\Support\Access::class)->creating($model);
         });
     }
 

@@ -1,0 +1,4 @@
+@php($net = $store->price($p)) @php($full = \App\Services\Store::withTax($p->price, $p->tax_rate)) @php($mine = \App\Services\Store::withTax($net, $p->tax_rate)) @php($left = $p->available())
+<{{ $tag = isset($link) ? 'a' : 'div' }} class="card product" @isset($link) href="{{ $link }}" @endisset><div class="pic">@if($p->image)<img src="/store/photo/{{ $p->id }}" alt="" loading="lazy">@else{{ icon($p->icon(), 44) }}@endif</div>
+<div class="row">@if($p->supplier?->isPartner())<span class="tag good">{{ icon('star', 13) }} Paid partner</span>@endif @if($p->prescription)<span class="tag warning">Prescription</span>@endif</div>
+<strong>{{ $p->name }}</strong><span class="small muted">{{ $p->brand ? $p->brand.', ' : '' }}{{ $p->pack() }}</span><b class="cost">{{ money($mine) }} @if($mine < $full)<s class="small muted">{{ money($full) }}</s>@endif</b>@if($left === 0)<span class="tag critical">Out of stock</span>@endif</{{ $tag }}>

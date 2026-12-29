@@ -1,0 +1,5 @@
+@extends('layouts.admin')
+@section('title', 'Orders')
+@section('body')
+<div class="stack"><nav class="chips" aria-label="Status"><a href="?" @if(! request('status')) aria-current="page" @endif>All</a>@foreach(\App\Models\Order::STATUS as $k => $t)<a href="?status={{ $k }}" @if(request('status') === $k) aria-current="page" @endif>{{ $t }}</a>@endforeach</nav><div class="card"><table class="stacks"><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>@forelse($orders as $o)<tr><td><a href="/platform/orders/{{ $o->id }}"><strong>{{ $o->number }}</strong></a><br><span class="small muted">{{ $o->created_at->format('j M Y') }}</span></td><td data-label="Customer">{{ $o->farm->name }}</td><td data-label="Status"><span class="tag">{{ \App\Models\Order::STATUS[$o->status] }}</span>@if($o->prescription_status === 'waiting') <span class="tag warning">Check prescription</span>@endif</td><td class="num" data-label="Total">{{ money($o->total) }}</td></tr>@empty<tr><td class="muted">None.</td></tr>@endforelse</tbody></table>{{ $orders->links('parts.pages') }}</div></div>
+@endsection

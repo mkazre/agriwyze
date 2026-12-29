@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\Farm;
+use App\Models\Package;
 use App\Models\User;
 use App\Services\FarmSetup;
 use App\Support\CurrentFarm;
@@ -13,10 +14,13 @@ abstract class TestCase extends BaseTestCase
 {
     use RefreshDatabase;
 
-    protected function farm(string $email = 'owner@example.test'): array
+    /** A farm that has finished its first questions, on the package with everything unless told otherwise. */
+    protected function farm(string $email = 'owner@example.test', string $package = 'enterprise'): array
     {
         $user = User::create(['name' => 'Owner', 'email' => $email, 'password' => 'password123']);
-        $farm = app(FarmSetup::class)->create($user, ['name' => "Farm of {$email}"]);
+        $user->forceFill(['level' => 3])->save();
+        $farm = app(FarmSetup::class)->create($user, ['name' => "Farm of {$email}"], Package::where('slug', $package)->firstOrFail());
+        $farm->update(['onboarded_at' => now()]);
 
         return [$user, $farm];
     }

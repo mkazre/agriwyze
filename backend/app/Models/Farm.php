@@ -8,7 +8,12 @@ class Farm extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['enterprises' => 'array', 'books_locked_until' => 'date', 'hectares' => 'float'];
+    public function subscription()
+    {
+        return $this->hasOne(Subscription::class);
+    }
+
+    protected $casts = ['onboarded_at' => 'datetime', 'enterprises' => 'array', 'books_locked_until' => 'date', 'hectares' => 'float'];
 
     public function users()
     {

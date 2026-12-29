@@ -47,13 +47,13 @@ class Modules
                 ['date', 'Date', 'date', 'required|date|before_or_equal:today'], ['kind', 'Type', 'select', 'required', $sel('medicine', 'vaccine', 'dip', 'spray')], $cycle, ['animal_id', 'Animal', 'relation', 'nullable', Models\Animal::class],
                 ['product', 'Product', 'text', $req], ['active_ingredient', 'Active ingredient', 'text', $opt], ['mode_of_action_group', 'Resistance group (IRAC, FRAC, HRAC)', 'text', $opt], ['dose', 'Dose given', 'text', $opt], ['reason', 'Reason', 'text', $opt],
                 ['withdrawal_days', 'Withdrawal or pre-harvest days', 'number', 'required|integer|min:0|max:365'], ['milk_egg_withdrawal_days', 'Milk or egg withdrawal days', 'number', 'required|integer|min:0|max:365'],
-                ['administered_by', 'Given by', 'text', $opt], ['batch_number', 'Product batch number', 'text', $opt]], '-date', ['saving' => function (array $d) {
+                ['administered_by', 'Given by', 'text', $opt], ['batch_number', 'Product batch number', 'text', $opt], ['item_id', 'Take it from stock', 'relation', 'nullable', Models\Item::class], ['item_quantity', 'Amount taken from stock', 'number', 'nullable|numeric|min:0']], '-date', ['saving' => function (array $d) {
                     if (empty($d['cycle_id']) && empty($d['animal_id'])) {
                         throw ValidationException::withMessages(['cycle_id' => 'Choose a cycle or an animal, so the withdrawal period protects the right sale.']);
                     }
 
-                    return $d;
-                }]),
+                    return app(\App\Services\Links::class)->treating($d);
+                }, 'saved' => fn ($t) => app(\App\Services\Links::class)->treated($t)]),
             'tasks' => $m('Tasks', 'production', Models\Task::class, ['due_on', 'title', 'cycle.name', 'worker.name', 'priority', 'completed_at'], [
                 ['title', 'Task', 'text', $req], ['instructions', 'Instructions', 'textarea', 'nullable|string|max:5000'], ['due_on', 'Due', 'date', 'required|date'], ['priority', 'Priority', 'select', 'required', $sel('normal', 'high', 'low')], $cycle, ['worker_id', 'Worker', 'relation', 'nullable', Models\Worker::class]], 'due_on'),
             'reminders' => $m('Reminders', 'production', Models\Reminder::class, ['time', 'title', 'repeat', 'cycle.name', 'starts_on', 'ends_on', 'active'], [
@@ -61,13 +61,13 @@ class Modules
                 ['starts_on', 'From', 'date', 'required|date'], ['ends_on', 'Until', 'date', 'nullable|date|after_or_equal:starts_on'], $cycle, ['active', 'On', 'check', 'boolean']], 'time'),
             'harvests' => $m('Harvests', 'production', Models\Harvest::class, ['date', 'cycle.name', 'quantity_kg', 'grade', 'loss_kg', 'loss_reason'], [
                 $needCycle, ['date', 'Date', 'date', 'required|date|before_or_equal:today'], ['quantity_kg', 'Saleable quantity (kg)', 'number', 'required|numeric|min:0'], ['grade', 'Grade', 'text', $opt],
-                ['loss_kg', 'Loss (kg)', 'number', 'required|numeric|min:0'], ['loss_reason', 'Reason for loss', 'select', 'nullable', $sel('pests', 'disease', 'overripe', 'damage', 'theft', 'weather', 'other')], $note], '-date'),
+                ['loss_kg', 'Loss (kg)', 'number', 'required|numeric|min:0'], ['loss_reason', 'Reason for loss', 'select', 'nullable', $sel('pests', 'disease', 'overripe', 'damage', 'theft', 'weather', 'other')], ['item_id', 'Put it into this stock item', 'relation', 'nullable', Models\Item::class], $note], '-date', ['saved' => fn ($h) => app(\App\Services\Links::class)->harvested($h)]),
             'market-prices' => $m('Market prices', 'production', Models\MarketPrice::class, ['date', 'product', 'market', 'price', 'unit', 'transport_cost', 'net_price'], [
                 ['product', 'Product', 'text', $req], ['market', 'Market or buyer', 'text', $req], ['date', 'Date', 'date', 'required|date'], ['price', 'Price', 'number', 'required|numeric|min:0'], ['unit', 'Unit', 'text', 'required|string|max:20'],
                 ['transport_cost', 'Transport per unit', 'number', 'required|numeric|min:0'], ['expected_loss_percent', 'Expected loss %', 'number', 'required|numeric|min:0|max:100']], '-date'),
             'items' => $m('Stock items', 'stock', Models\Item::class, ['name', 'category', 'on_hand', 'unit', 'average_cost', 'reorder_level', 'expires_on'], [
                 ['name', 'Name', 'text', $req], ['category', 'Category', 'select', 'required', $sel('feed', 'seed', 'fertiliser', 'chemical', 'medicine', 'packaging', 'fuel', 'produce', 'other')], ['unit', 'Unit', 'text', 'required|string|max:20'],
-                ['reorder_level', 'Reorder level', 'number', 'required|numeric|min:0'], ['expires_on', 'Expires on', 'date', 'nullable|date'], ['expense_account_id', 'Cost account when used', 'relation', 'nullable', Models\Account::class]], 'name'),
+                ['reorder_level', 'Reorder level', 'number', 'required|numeric|min:0'], ['expires_on', 'Expires on', 'date', 'nullable|date'], ['active_ingredient', 'Active ingredient (medicine or chemical)', 'text', $opt], ['withdrawal_days', 'Days before meat or crop may be sold', 'number', 'nullable|integer|min:0|max:365'], ['milk_egg_withdrawal_days', 'Days before milk or eggs may be sold', 'number', 'nullable|integer|min:0|max:365'], ['expense_account_id', 'Cost account when used', 'relation', 'nullable', Models\Account::class]], 'name'),
             'recipes' => $m('Recipes', 'stock', Models\Recipe::class, ['name', 'kind', 'yield_quantity', 'yield_unit', 'batch_cost', 'selling_price'], [
                 ['name', 'Name', 'text', $req], ['kind', 'Type', 'select', 'required', $sel('feed', 'spray', 'fertiliser', 'food', 'remedy')], ['output_item_id', 'Makes this stock item', 'relation', 'nullable', Models\Item::class],
                 ['yield_quantity', 'One batch makes', 'number', 'required|numeric|min:0.001'], ['yield_unit', 'Unit', 'text', 'required|string|max:20'], ['selling_price', 'Selling price per unit', 'number', $num],
@@ -105,8 +105,9 @@ class Modules
     private static function animalEvent(Model $event): void
     {
         $status = ['death' => 'dead', 'sale' => 'sold'][$event->type] ?? null;
-        if ($status) {
+        if ($status && $event->animal->status === 'active') {
             $event->animal->update(['status' => $status]);
+            app(\App\Services\Links::class)->left($event->animal, $event->type, $event->date->toDateString());
         }
     }
 
