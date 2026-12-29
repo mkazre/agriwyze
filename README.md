@@ -54,6 +54,8 @@ The Doctor and the profit adviser need `ANTHROPIC_API_KEY` in `backend/.env` (ke
 Requests go to Claude Opus 5.6, which needs 30-day data retention. If it declines a request, the server falls back to another Claude model. `AI_MONTHLY_TOKEN_LIMIT` caps use.
 The worker (`php artisan queue:work`) must be running or scans stay queued.
 
+**"Could not reach the AI service" on Windows** usually means PHP has no list of trusted certificates. Put a `cacert.pem` (Git has one: `mingw64/etc/ssl/certs/ca-bundle.crt`) in `backend/storage/php/`, with a `local.ini` beside it that sets `curl.cainfo` and `openssl.cafile` to its full path. `start-local.bat` picks it up.
+
 ## Run it on a real phone
 
 1. Put the phone on the same Wi-Fi.
