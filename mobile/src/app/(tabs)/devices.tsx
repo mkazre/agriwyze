@@ -53,7 +53,7 @@ export default function Devices() {
       {note && <Note tone={note[0]}>{note[1]}</Note>}
       <Card title="Bluetooth sensors">
         <T soft>Stand within a few metres of the sensor.</T>
-        <Button title={scanning ? 'Stop' : 'Look for sensors'} onPress={() => scanning ? halt() : void start()} />
+        <Button icon={scanning ? 'x' : 'bluetooth'} title={scanning ? 'Stop' : 'Look for sensors'} onPress={() => scanning ? halt() : void start()} />
         {scanning && list.length === 0 && <T soft>Listening.</T>}
         {list.map(f => { const d = known(f); return (
           <View key={f.id} style={{ gap: 6 }}><T bold>{d?.name ?? f.name}</T>
@@ -61,7 +61,7 @@ export default function Devices() {
             {d ? <Button kind="alt" busy={busy === f.id} title={f.profile === 'ble_thermometer' ? 'Connect and take reading' : 'Save this reading'} onPress={() => void record(f, d)} /> : can('devices') ? <Button kind="alt" busy={busy === f.id} title="Add to my farm" onPress={() => void register(f)} /> : <T soft>Ask your manager to add this sensor.</T>}
           </View>); })}
       </Card>
-      <Card title="Ear tags"><T soft>Pair your tag reader as a Bluetooth keyboard in the phone settings, then scan.</T><Button kind="gold" title="Scan a tag" onPress={() => router.push('/animal')} /></Card>
+      <Card title="Ear tags"><T soft>Pair your tag reader as a Bluetooth keyboard in the phone settings, then scan.</T><Button kind="lime" icon="scan" title="Scan a tag" onPress={() => router.push('/animal')} /></Card>
       <Card title="Type a reading">
         {farm?.devices.length ? <><Choice label="Device" options={farm.devices.map(d => [d.id, d.name])} value={device} onChange={setDevice} /><Choice label="Reading" options={METRICS} value={metric} onChange={setMetric} /><Field label="Value" keyboardType="numbers-and-punctuation" value={value} onChangeText={setValue} /><Button title="Save reading" onPress={() => void typed()} /></> : <T soft>Add an instrument in the admin panel under Devices. Choose “Any instrument, typed by hand”.</T>}
       </Card>

@@ -1,13 +1,14 @@
+import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FarmProvider, useFarm } from '@/lib/farm';
-import { C } from '@/ui';
+import { C, F } from '@/ui';
 
 function Routes() {
   const { state } = useFarm();
   if (state === 'loading') return null;
   return (
-    <Stack screenOptions={{ headerTintColor: '#fff', headerStyle: { backgroundColor: C.deep }, headerBackButtonDisplayMode: 'minimal' }}>
+    <Stack screenOptions={{ headerTintColor: C.ink, headerStyle: { backgroundColor: C.bg }, headerShadowVisible: false, headerTitleStyle: { fontFamily: F.heavy }, headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Protected guard={state === 'in'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="cycle/[id]" options={{ title: 'Daily record' }} />
@@ -25,5 +26,8 @@ function Routes() {
   );
 }
 export default function Layout() {
-  return <FarmProvider><StatusBar style="light" /><Routes /></FarmProvider>;
+  const [ready, failed] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
+  // If a font cannot load, carry on with the phone's own.
+  if (!ready && !failed) return null;
+  return <FarmProvider><StatusBar style="dark" /><Routes /></FarmProvider>;
 }

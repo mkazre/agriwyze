@@ -1,11 +1,21 @@
 <?php
 
+use Illuminate\Support\HtmlString;
+
 /** Formats an amount in the farm's base currency. */
 function money(mixed $v): string
 {
     $v = (float) $v;
 
     return ($v < 0 ? '-' : '').'$'.number_format(abs($v), 2);
+}
+
+/** A line icon as inline SVG. Unknown names, such as values saved before the icon set, show the sprout. */
+function icon(?string $name, int $size = 20): HtmlString
+{
+    $path = config('icons.'.$name) ?? config('icons.sprout');
+
+    return new HtmlString('<svg class="i" width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" aria-hidden="true"><path d="'.$path.'"/></svg>');
 }
 
 /** Formats a KPI from CycleMetrics. */

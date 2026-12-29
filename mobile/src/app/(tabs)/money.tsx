@@ -31,7 +31,7 @@ export default function Money() {
   return (
     <Screen>
       <Kpis items={[k('Cash on hand', farm.money.cash), k('Profit this month', farm.money.profit), k('Income this month', farm.money.income), k('Costs this month', farm.money.cost)]} />
-      <Button kind="gold" title="Ask the profit adviser" onPress={() => router.push('/ask')} />
+      <Button kind="alt" icon="chart" title="Ask the profit adviser" onPress={() => router.push('/ask')} />
       <Card title="Add money in or out">
         {note && <Note tone={note[0]}>{note[1]}</Note>}
         <Choice label="Direction" options={[['out', 'Money out'], ['in', 'Money in']]} value={way} onChange={v => { setWay(v); setAccount(null); }} />
@@ -40,7 +40,7 @@ export default function Money() {
         <Choice label="Which account?" options={cashAccounts.map(a => [a.id, a.name])} value={from} onChange={setCash} />
         <Choice label="Which cycle?" options={[[0, 'General farm'], ...farm.cycles.map(c => [c.id, c.name] as [number, string])]} value={cycle} onChange={setCycle} />
         <Field label="Details" value={memo} onChangeText={setMemo} />
-        <Button title="Save" onPress={() => void submit()} />
+        <Button icon="check" title="Save" onPress={() => void submit()} />
       </Card>
     </Screen>
   );

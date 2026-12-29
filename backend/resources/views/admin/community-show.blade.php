@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', $community['icon'].' '.$community['name'])
+@section('title', $community['name'])
 @section('actions')<form method="post" action="/admin/community/c/{{ $community['slug'] }}/join">@csrf @if($community['joined'])<input type="hidden" name="leave" value="1">@endif<button class="btn {{ $community['joined'] ? 'alt' : '' }}">{{ $community['joined'] ? 'Leave' : 'Join' }}</button></form>@endsection
 @section('body')
 <div class="stack">

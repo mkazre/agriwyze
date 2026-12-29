@@ -47,7 +47,7 @@ return new class extends Migration
             $t->id();
             $t->string('slug', 80)->unique();
             $t->string('name', 80);
-            $t->string('icon', 16)->default('🌱');
+            $t->string('icon', 16)->default('sprout');
             $t->string('topic')->nullable(); // key in config/enterprises.php
             $t->string('about', 500)->nullable();
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

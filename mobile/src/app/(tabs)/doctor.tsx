@@ -65,7 +65,7 @@ export default function Doctor() {
         <T soft>One photo of the whole plant or animal, then close-ups in daylight. For leaves, include the underside.</T>
         <Row>{photos.map((p, i) => <Pressable key={p} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} onPress={() => setPhotos(x => x.filter(y => y !== p))}><Image source={{ uri: p }} style={{ width: 82, height: 82, borderRadius: 10 }} /></Pressable>)}</Row>
         {photos.length > 0 && <T soft>Tap a photo to remove it.</T>}
-        {photos.length < MAX && <Row><Button kind="gold" title="Take photo" onPress={() => void add(true)} /><Button kind="alt" title="Choose photos" onPress={() => void add(false)} /></Row>}
+        {photos.length < MAX && <Row><Button icon="camera" title="Take photo" onPress={() => void add(true)} /><Button kind="alt" icon="image" title="Choose photos" onPress={() => void add(false)} /></Row>}
         <Field label="What have you noticed?" multiline placeholder="When it started, how many are affected, what changed" value={symptoms} onChangeText={setSymptoms} />
         <Button title={busy ? 'Sending photos' : 'Diagnose'} busy={busy} disabled={!photos.length || !species.trim()} onPress={() => void send()} />
         <T soft>Guidance only, not a veterinary or laboratory diagnosis. Photos and linked farm records are sent to Anthropic’s Claude.</T>

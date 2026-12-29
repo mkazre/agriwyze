@@ -1,11 +1,11 @@
 @extends('layouts.admin')
-@section('title', ($def['icon'] ?? '').' '.$cycle->name)
-@section('actions')@if(\App\Services\FeedPlan::has($cycle->enterprise))<a class="btn alt" href="/admin/feeding/{{ $cycle->enterprise }}?cycle={{ $cycle->id }}">Feeding plan</a>@endif <a class="btn gold" href="/admin/doctor?cycle={{ $cycle->id }}">Scan with Doctor</a>@if($finance)<a class="btn alt" href="/admin/finance/invoices/sale/new?cycle={{ $cycle->id }}">Record a sale</a>@endif @endsection
+@section('title', $cycle->name)
+@section('actions')@if(\App\Services\FeedPlan::has($cycle->enterprise))<a class="btn alt" href="/admin/feeding/{{ $cycle->enterprise }}?cycle={{ $cycle->id }}">{{ icon('book', 18) }} Feeding plan</a>@endif <a class="btn" href="/admin/doctor?cycle={{ $cycle->id }}">{{ icon('camera', 18) }} Scan with Doctor</a>@if($finance)<a class="btn alt" href="/admin/finance/invoices/sale/new?cycle={{ $cycle->id }}">{{ icon('wallet', 18) }} Record a sale</a>@endif @endsection
 @section('body')
 @php($labels = ['deaths' => 'Deaths', 'culls' => 'Culled or sold', 'feed_kg' => 'Feed (kg)', 'water_l' => 'Water (L)', 'eggs' => 'Eggs', 'eggs_broken' => 'Broken eggs', 'milk_l' => 'Milk (L)', 'avg_weight_kg' => 'Average weight (kg)', 'temp_min' => 'Lowest °C', 'temp_max' => 'Highest °C', 'rain_mm' => 'Rain (mm)'])
 <div class="stack">
 <p class="muted">{{ $def['name'] ?? $cycle->enterprise }}{{ $cycle->breed_variety ? ', '.$cycle->breed_variety : '' }}{{ $cycle->plot ? ', '.$cycle->plot->name : '' }}. Started {{ $cycle->started_on->format('j M Y') }}{{ $cycle->expected_end_on ? ', expected to finish '.$cycle->expected_end_on->format('j M Y') : '' }}.</p>
-@if($clearFrom)<div class="note warn"><strong>Do not sell yet.</strong> A withdrawal period runs until {{ $clearFrom->format('j M Y') }}. Sales from this cycle are blocked until then.</div>@endif
+@if($clearFrom)<div class="note warn">{{ icon('alert') }} <strong>Do not sell yet.</strong> A withdrawal period runs until {{ $clearFrom->format('j M Y') }}. Sales from this cycle are blocked until then.</div>@endif
 <div class="grid g4">@include('parts.kpis', ['kpis' => array_filter($m['kpis'], fn ($k) => $finance || $k['unit'] !== 'money')])</div>
 <div class="grid g2">
 <div class="card"><h2>Today's record</h2><form method="post" action="/admin/cycles/{{ $cycle->id }}/record" class="fields">@csrf<label>Date<input type="date" name="date" required max="{{ today()->toDateString() }}" value="{{ today()->toDateString() }}"></label>

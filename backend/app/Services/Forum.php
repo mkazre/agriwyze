@@ -44,7 +44,7 @@ class Forum
         }
 
         return DB::transaction(function () use ($u, $d, $slug) {
-            $c = Community::create($d + ['slug' => $slug, 'created_by' => $u->id, 'icon' => config('enterprises.types.'.($d['topic'] ?? '').'.icon', '🌱')]);
+            $c = Community::create($d + ['slug' => $slug, 'created_by' => $u->id, 'icon' => config('enterprises.types.'.($d['topic'] ?? '').'.icon', 'sprout')]);
             $c->members()->attach($u->id, ['moderator' => true]);
 
             return $c;

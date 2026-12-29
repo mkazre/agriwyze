@@ -4,7 +4,7 @@
 <div class="stack">
 @if(! $plan)
 <p class="muted">What to feed, how much and when. Choose your animal.</p>
-<div class="grid g3">@foreach($choices as $k => $d)<a class="card tile" href="/admin/feeding/{{ $k }}"><span class="ic">{{ $d['icon'] }}</span><strong>{{ $d['name'] }}</strong></a>@endforeach</div>
+<div class="grid g3">@foreach($choices as $k => $d)<a class="card tile" href="/admin/feeding/{{ $k }}"><span class="ic">{{ icon($d['icon'], 24) }}</span><strong>{{ $d['name'] }}</strong></a>@endforeach</div>
 @else
 <div class="card">@include('parts.feed-form')</div>
 @if($running->isNotEmpty() && app(\App\Support\CurrentFarm::class)->allows('production'))<div class="card"><h2>Follow this plan</h2><form method="post" action="/admin/feeding/{{ $type }}" class="fields">@csrf

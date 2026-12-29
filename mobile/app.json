@@ -25,7 +25,8 @@
       "expo-sqlite",
       ["expo-notifications", { "color": "#124629", "enableRemoteNotifications": false }],
       ["expo-image-picker", { "photosPermission": "Choose photos of plants or animals for the Doctor.", "cameraPermission": "Take photos of plants or animals for the Doctor.", "microphonePermission": false }],
-      ["react-native-ble-plx", { "neverForLocation": true, "bluetoothAlwaysPermission": "Read farm thermometers, scales and sensors near you." }]
+      ["react-native-ble-plx", { "neverForLocation": true, "bluetoothAlwaysPermission": "Read farm thermometers, scales and sensors near you." }],
+      "expo-font"
     ],
     "experiments": { "typedRoutes": false }
   }
