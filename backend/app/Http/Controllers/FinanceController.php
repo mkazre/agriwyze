@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Cycle;
 use App\Models\Invoice;
 use App\Services\Ledger;
+use App\Services\Live\Rates;
 use App\Services\Reports;
 use App\Support\CurrentFarm;
 use Illuminate\Http\Request;
@@ -55,8 +56,8 @@ class FinanceController extends Controller
     public function invoiceForm(string $direction)
     {
         return view('finance.invoice-form', $this->lookups() + [
-            'direction' => $direction, 'items' => Models\Item::orderBy('name')->get(), 'taxes' => Models\TaxRate::whereDate('effective_from', '<=', today())->latest('effective_from')->get()->unique('name'),
-            'contacts' => Models\Contact::whereIn('kind', [$direction === 'sale' ? 'customer' : 'supplier', 'both'])->orderBy('name')->get(), 'rates' => Models\ExchangeRate::latest('date')->get()->unique('currency'),
+            'direction' => $direction, 'farm' => $this->current->farm, 'items' => Models\Item::orderBy('name')->get(), 'taxes' => Models\TaxRate::whereDate('effective_from', '<=', today())->latest('effective_from')->get()->unique('name'),
+            'contacts' => Models\Contact::whereIn('kind', [$direction === 'sale' ? 'customer' : 'supplier', 'both'])->orderBy('name')->get(), 'rates' => Rates::all(),
         ]);
     }
 

@@ -33,6 +33,10 @@ Artisan::command('agriwyze:weather', function () {
     $this->info($keys->count().' places');
 })->purpose('Asks for new forecasts');
 
+// Soil, pictures, fires, prices and rates, each when it is time.
+Artisan::command('agriwyze:live', fn (\App\Services\Live\Live $live) => $this->info($live->refresh().' things looked at'))->purpose('Asks for new open data about each farm\'s place');
+
+Schedule::command('agriwyze:live')->cron('41 */3 * * *')->withoutOverlapping();
 Schedule::command('agriwyze:weather')->cron('17 */3 * * *')->withoutOverlapping();
 Schedule::command('agriwyze:daily')->dailyAt('04:30')->withoutOverlapping();
 

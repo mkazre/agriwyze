@@ -1,0 +1,1 @@
+<div class="grid g4">@foreach($b['items'] as $x)<div class="card stat"><span>{{ $x['label'] }} {{ help($x['label'].': '.$x['value'].'. '.$x['hint']) }}</span><b class="fact">{{ $x['value'] }}</b>@if($x['level'])<span class="tag {{ $x['level'] }}" style="white-space:normal">{{ $x['hint'] }}</span>@else<small>{{ $x['hint'] }}</small>@endif</div>@endforeach</div>

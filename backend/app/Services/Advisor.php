@@ -61,7 +61,7 @@ TXT;
     {
         $year = $this->reports->profitAndLoss(now()->startOfYear()->toDateString(), null);
 
-        return [
+        return app(Live\Live::class)->facts() + [
             'today' => today()->toDateString(), 'weather' => app(Weather\Weather::class)->facts(),
             'farm' => $this->current->farm->only(['country', 'region', 'hectares', 'currency']),
             'cash' => round($this->reports->balances(null, null)->where('group', 'cash')->sum('balance'), 2),

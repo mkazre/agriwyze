@@ -1,0 +1,1 @@
+<div class="{{ $b['level'] ? 'note '.['critical' => 'bad', 'warning' => 'warn', 'good' => ''][$b['level']] : 'card' }}"><strong>{{ $b['title'] }}</strong><div @class(['muted' => ! $b['level']])>{{ $b['text'] }}</div></div>

@@ -7,6 +7,7 @@ use App\Http\Controllers\FarmsController as Farms;
 use App\Http\Controllers\HealthController as Health;
 use App\Http\Controllers\InsightController as Insight;
 use App\Http\Controllers\PlaceController as Pin;
+use App\Http\Controllers\LandController as Land;
 use App\Http\Controllers\WeatherController as Sky;
 use App\Http\Controllers\GuideController as Guide;
 use App\Http\Controllers\HelpController as Help;
@@ -65,6 +66,8 @@ Route::middleware(['auth:sanctum', 'farm', 'throttle:240,1'])->group(function ()
     Route::get('health', [Health::class, 'index'])->middleware('area:production');
     Route::post('health/{id}', [Health::class, 'answer'])->whereNumber('id')->middleware('area:production');
     Route::get('weather', [Sky::class, 'index']);
+    Route::get('live/{part}', [Land::class, 'show'])->whereIn('part', ['soil', 'satellite', 'fires', 'prices', 'rates']);
+    Route::post('land/pin', [Land::class, 'pin'])->middleware(['area:production', 'throttle:30,1']);
     Route::get('farms', [Farms::class, 'index']);
     Route::post('farms', [Farms::class, 'store'])->middleware('throttle:10,1');
     Route::get('place', [Pin::class, 'show']);

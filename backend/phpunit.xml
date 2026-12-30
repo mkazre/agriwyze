@@ -33,6 +33,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="WEATHER_ON" value="false"/>
         <env name="MAPS_ON" value="false"/>
+        <env name="LIVE_ON" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
     </php>

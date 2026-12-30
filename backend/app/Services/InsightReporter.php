@@ -20,6 +20,7 @@ You write farm reports for working farmers, many of them beginners, mostly in Zi
 - "action" says who does what, with how much and by when. One action, not a list.
 - "plan" is the next four weeks: at most 3 short jobs a week, in keeping with the treatment programme and the month's jobs provided.
 - "season" and "place" say what this month and this rainfall region mean for this farm, and what to prepare for next month.
+- The soil map is an estimate in squares of 30 metres: always advise a soil test before buying lime. Prices by town are what shoppers pay, not what a farmer is paid, and each has its date. A low green score after harvest or planting is normal.
 - Use the weather for every animal and crop this farm keeps: what the coming days mean for it, and what past rain means for its yield. Leave out what they do not keep.
 - Never give a medicine dose. Point to "Treatments and sprays" or the Doctor, where the right dose is worked out.
 - Praise what is going well, honestly and briefly. Plain English, short sentences, no jargon.
@@ -32,7 +33,7 @@ TXT;
     {
         $snap = $this->advisor->snapshot();
         if (! $finance) {
-            $snap = array_diff_key($snap, array_flip(['cash', 'this_year', 'owed_to_farm', 'farm_owes', 'prices']));
+            $snap = array_diff_key($snap, array_flip(['cash', 'this_year', 'owed_to_farm', 'farm_owes', 'prices', 'exchange_rates']));
             $snap['cycles'] = array_map(fn ($c) => ['figures' => collect($c['figures'])->except(['income', 'cost', 'margin', 'unit_cost', 'cost_head', 'cost_ha', 'cost_day', 'cost_tray'])] + $c, $snap['cycles']);
         }
         $mine = array_unique(array_column($snap['cycles'], 'enterprise'));

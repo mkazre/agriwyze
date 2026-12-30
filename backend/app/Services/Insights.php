@@ -40,6 +40,7 @@ class Insights
         }
         $this->health($cycles);
         $this->weather($finance);
+        array_push($this->out, ...app(Live\Live::class)->findings());
         $this->season($cycles);
         $this->place($cycles);
         usort($this->out, fn ($a, $b) => self::RANK[$a['level']] <=> self::RANK[$b['level']]);

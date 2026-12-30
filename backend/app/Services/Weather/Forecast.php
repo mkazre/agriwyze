@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 /** Turns the raw forecast into hours and days in the farm's own time. */
 class Forecast
 {
-    /** @var list<array{at: Carbon, step: int, temp: float, rh: float, wind: float, cloud: float, rain: float, max: float, min: float, dew: float}> */
+    /** @var list<array{at: Carbon, step: int, temp: float, rh: float, wind: float, from: ?float, cloud: float, rain: float, max: float, min: float, dew: float}> */
     public array $hours = [];
 
     /** @var list<array{date: Carbon, max: float, min: float, rain: float, wind: float, rh: float, cloud: float, et0: float, icon: string, whole: bool}> */
@@ -27,7 +27,7 @@ class Forecast
                 continue;
             }
             $t = (float) $now['air_temperature'];
-            $this->hours[] = ['at' => $at, 'step' => $step, 'temp' => $t, 'rh' => (float) $now['relative_humidity'], 'wind' => ($now['wind_speed'] ?? 0) * 3.6, 'cloud' => (float) ($now['cloud_area_fraction'] ?? 50),
+            $this->hours[] = ['at' => $at, 'step' => $step, 'temp' => $t, 'rh' => (float) $now['relative_humidity'], 'wind' => ($now['wind_speed'] ?? 0) * 3.6, 'from' => isset($now['wind_from_direction']) ? (float) $now['wind_from_direction'] : null, 'cloud' => (float) ($now['cloud_area_fraction'] ?? 50),
                 'rain' => (float) (($one ?? $six)['precipitation_amount'] ?? 0), 'max' => max($t, $one ? $t : ($six['air_temperature_max'] ?? $t)), 'min' => min($t, $one ? $t : ($six['air_temperature_min'] ?? $t)),
                 'dew' => (float) ($now['dew_point_temperature'] ?? $t - (100 - $now['relative_humidity']) / 5)];
         }

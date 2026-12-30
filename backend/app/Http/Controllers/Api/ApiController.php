@@ -95,7 +95,7 @@ class ApiController extends Controller
         $user = request()->user();
         $access = app(Access::class);
         $journey = app(Journey::class);
-        $asked = ['doctor', 'advisor', 'community', 'community.post', 'feeding', 'feeding.plan', 'store', 'tools', 'devices', 'm.animals', 'm.animal-events', 'records', 'batches', 'finance.cash', 'help.chat', 'season', 'm.tasks', 'm.reminders', 'health', 'insights', 'insights.ai', 'weather', 'weather.ai', 'map', 'farms.add', 'builder', 'builder.request'];
+        $asked = ['doctor', 'advisor', 'community', 'community.post', 'feeding', 'feeding.plan', 'store', 'tools', 'devices', 'm.animals', 'm.animal-events', 'records', 'batches', 'finance.cash', 'help.chat', 'season', 'm.tasks', 'm.reminders', 'health', 'insights', 'insights.ai', 'weather', 'weather.ai', 'soil', 'satellite', 'fires', 'prices', 'rates', 'map', 'farms.add', 'builder', 'builder.request'];
         app(\App\Services\Programme::class)->ready();
         $sky = app(\App\Services\Weather\Advice::class);
         $sky->sync();
@@ -122,6 +122,7 @@ class ApiController extends Controller
                 return $c->only('id', 'name', 'enterprise', 'quantity', 'hectares') + ['started_on' => $c->started_on->toDateString(), 'icon' => $def['icon'] ?? '', 'kind' => $def['name'] ?? '', 'doctor' => $def['doctor'] ?? 'plant', 'feeding' => FeedPlan::has($c->enterprise), 'fields' => $def['fields'] ?? [], 'expect' => (object) \App\Support\Growth::today($c, $m['alive']), 'waits' => array_map(fn ($d) => $d?->toDateString(), $metrics->waits($c)), 'kpis' => array_values($finance ? $kpis : array_diff_key($kpis, array_flip($hide)))];
             }),
             'weather' => $access->has('weather') ? \App\Http\Controllers\WeatherController::small(app(\App\Services\Weather\Weather::class), $sky) : null,
+            'urgent' => app(\App\Services\Live\Live::class)->urgent(),
             'score' => app(\App\Services\Programme::class)->score(),
             'insights' => $access->has('insights') ? array_slice(app(\App\Services\Insights::class)->all($finance), 0, 3) : [],
             'tasks' => Models\Task::with('item')->whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->take(100)->get()->map(fn ($t) => $t->only('id', 'title', 'instructions', 'priority', 'cycle_id') + ['due_on' => $t->due_on->toDateString(), 'mode' => $t->item?->mode, 'sky' => (bool) $t->weather_key, 'when' => $t->item && $t->item->mode !== 'check' ? $sky->hint($t->item->kind(), $t->due_on) : null, 'uses' => collect($t->item?->uses)->map(fn ($k) => ['key' => $k, 'name' => config("medicines.{$k}.name")])->values()]),

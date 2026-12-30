@@ -18,6 +18,7 @@ use App\Http\Controllers\GuideController as Guide;
 use App\Http\Controllers\ModuleController as Module;
 use App\Http\Controllers\PlaceController as Pin;
 use App\Http\Controllers\SiteController as Site;
+use App\Http\Controllers\LandController as Land;
 use App\Http\Controllers\WeatherController as Sky;
 use Illuminate\Support\Facades\Route;
 
@@ -139,6 +140,11 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
     });
     Route::post('doctor/{id}/treat', [Health::class, 'treat'])->whereNumber('id')->middleware('area:production');
     Route::get('weather', [Sky::class, 'index']);
+    foreach (['soil', 'satellite', 'fires', 'prices'] as $part) {
+        Route::get($part, [Land::class, 'show'])->defaults('part', $part);
+    }
+    Route::get('rates', [Land::class, 'show'])->defaults('part', 'rates')->middleware('area:finance');
+    Route::post('land/pin', [Land::class, 'pin'])->middleware(['area:production', 'throttle:30,1']);
     Route::get('insights', [Insight::class, 'index']);
     Route::post('insights', [Insight::class, 'write'])->middleware('throttle:6,1');
     Route::get('insights/{id}', [Insight::class, 'show'])->whereNumber('id');

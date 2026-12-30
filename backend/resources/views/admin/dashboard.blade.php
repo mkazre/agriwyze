@@ -9,6 +9,7 @@
 @endphp
 <div class="stack">
 @foreach($alerts as $a)<div class="note {{ $a->level === 'critical' ? 'bad' : 'warn' }} row" style="justify-content:space-between;margin:0">{{ icon('alert', 24) }}<div style="flex:1 1 260px"><strong>{{ $a->title }}</strong> {{ help($a->title.'. '.$a->body, $a->cycle_id) }}<div>{{ $a->body }}</div></div><form method="post" action="/admin/alerts/{{ $a->id }}/resolve">@csrf<button class="btn sm alt">Mark as handled</button></form></div>@endforeach
+@foreach(app(\App\Services\Live\Live::class)->urgent() as $x)<div class="note bad row" style="justify-content:space-between;margin:0">{{ icon('alert', 24) }}<div style="flex:1 1 260px"><strong>{{ $x['title'] }}</strong><div>{{ $x['why'] }} {{ $x['do'] }}</div></div><a class="btn sm" href="{{ $x['url'] }}">{{ $x['link'] }}</a></div>@endforeach
 @if($sky->on())@include('parts.weather')@endif
 @if($left->isNotEmpty() && $steps->where('done', true)->count() < $steps->count() && $left->where('must', true)->isNotEmpty())@php($n = $left->firstWhere('must', true))
 <div class="card nudge"><span class="ic">{{ icon('flag', 24) }}</span><div><span class="small">Next step, {{ $steps->where('done', true)->count() }} of {{ $steps->count() }} done</span><h2>{{ $n['title'] }}</h2><p>{{ $n['why'] }}</p></div><div class="row"><a class="btn gold" href="{{ $n['url'] }}">Do it now</a><a class="btn dark" href="/admin/start">See all steps</a></div></div>

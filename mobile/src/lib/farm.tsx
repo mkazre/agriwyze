@@ -23,7 +23,7 @@ export type Farm = {
   money: { cash: number; income: number; cost: number; profit: number } | null;
   accounts: Account[]; cycles: Cycle[]; tasks: Task[]; devices: FarmDevice[];
   reminders: Reminder[]; season: { title: string; name: string; weather: string; jobs: { for: string; title: string; why: string }[] };
-  score?: Score; insights?: Insight[]; weather?: Sky | null;
+  score?: Score; insights?: Insight[]; urgent?: Insight[]; weather?: Sky | null;
   alerts: { id: number; title: string; body: string | null; level: string }[];
 };
 export type Step = { key: string; title: string; why: string; url: string; done: boolean; must: boolean };

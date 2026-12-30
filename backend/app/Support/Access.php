@@ -69,6 +69,7 @@ class Access
             $key === 'posts' => Post::whereIn('user_id', $this->current->farm->users()->pluck('users.id'))->where('created_at', '>=', $month)->count(),
             $key === 'cash_entries' => JournalEntry::where('memo_kind', 'cash')->where('created_at', '>=', $month)->count(),
             $key === 'tickets' => \App\Models\Ticket::where('farm_id', $this->current->id())->where('created_at', '>=', $month)->count(),
+            $key === 'pins' => \App\Models\Plot::whereNotNull('latitude')->count(),
             $key === 'orders' => Order::where('farm_id', $this->current->id())->where('status', '!=', 'cancelled')->where('created_at', '>=', $month)->count(),
             default => 0,
         };

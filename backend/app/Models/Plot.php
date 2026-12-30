@@ -4,7 +4,7 @@ namespace App\Models;
 
 class Plot extends FarmModel
 {
-    protected $casts = ['hectares' => 'float'];
+    protected $casts = ['hectares' => 'float', 'latitude' => 'float', 'longitude' => 'float'];
 
     public function cycles()
     {

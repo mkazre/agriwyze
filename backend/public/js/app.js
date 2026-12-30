@@ -188,3 +188,43 @@ document.addEventListener('click', e => {
   const f = b.closest('form').elements[b.dataset.fill];
   f.value = b.dataset.value; f.focus();
 });
+// Fields: choosing one moves the map to its pin. A new one needs a name.
+const chooser = document.querySelector('[data-field]');
+if (chooser) {
+  const f = chooser.form, name = f.querySelector('[data-new]');
+  const show = () => { name.hidden = chooser.value !== ''; f.elements.name.required = chooser.value === ''; };
+  show();
+  chooser.addEventListener('change', () => {
+    show();
+    const o = chooser.selectedOptions[0].dataset;
+    f.hectares.value = o.ha || '';
+    if (o.lat) { f.latitude.value = o.lat; f.longitude.value = o.lon; f.latitude.dispatchEvent(new Event('change')); }
+    else f.querySelector('[data-unpin]').click();
+    f.querySelector('[data-said]').textContent = o.lat ? '' : 'Now tap the middle of this field on the map.';
+  });
+}
+document.querySelector('[data-go]')?.addEventListener('change', e => e.target.form.submit());
+// The first look at a place takes a minute. Look again by itself, but not while someone is filling in a form.
+if (document.querySelector('[data-wait-for]')) {
+  let touched = false;
+  document.addEventListener('input', () => (touched = true));
+  document.addEventListener('pointerdown', () => (touched = true));
+  setTimeout(() => touched || location.reload(), 20000);
+}
+const converter = document.querySelector('[data-convert]');
+if (converter) {
+  const rates = JSON.parse(converter.dataset.convert), $ = s => converter.querySelector(s), out = document.querySelector('[data-answer]');
+  const work = () => {
+    const v = $('[data-amount]').valueAsNumber * rates[$('[data-from]').value] / rates[$('[data-to]').value];
+    out.textContent = Number.isFinite(v) ? `= ${v.toLocaleString('en-US', { maximumFractionDigits: v < 1 ? 5 : 2 })} ${$('[data-to]').value}` : '';
+  };
+  converter.addEventListener('input', work); work();
+}
+const money = document.querySelector('input[data-rates]');
+if (money) money.addEventListener('input', () => {
+  const code = money.value.trim().toUpperCase(), rates = JSON.parse(money.dataset.rates), said = document.querySelector('[data-rate-said]');
+  if (code.length !== 3) return;
+  const v = code === money.dataset.base ? 1 : rates[code];
+  if (v) money.form.exchange_rate.value = v;
+  if (said) said.textContent = v ? `1 ${code} is ${v} ${money.dataset.base} today. Change it if you agreed another rate.` : `We have no rate for ${code}. Type the one you agreed.`;
+});
