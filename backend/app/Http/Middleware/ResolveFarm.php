@@ -31,6 +31,10 @@ class ResolveFarm
             }
             $farm = $farms->where('subdomain', $name)->first();
         } else {
+            // A page stays with the farm it was opened for, also when another tab has changed farm.
+            if ($web && ! $request->isMethod('GET') && ($page = $request->integer('_farm')) && $user->farms()->whereKey($page)->exists()) {
+                $request->session()->put('farm_id', $page);
+            }
             $wanted = $request->header('X-Farm-Id') ?: ($web ? $request->session()->get('farm_id') : null);
             $farm = $wanted ? $farms->whereKey($wanted)->first() : $farms->first();
             if (! $farm && $wanted && $web) {

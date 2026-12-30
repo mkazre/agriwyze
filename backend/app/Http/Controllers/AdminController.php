@@ -36,8 +36,11 @@ class AdminController extends Controller
 
         $programme = app(\App\Services\Programme::class);
         $programme->ready();
+        $sky = app(\App\Services\Weather\Advice::class);
+        $sky->sync();
 
         return view('admin.dashboard', [
+            'sky' => app(\App\Services\Weather\Weather::class), 'advice' => $sky,
             'score' => $programme->score(), 'insights' => array_slice(app(\App\Services\Insights::class)->all($finance), 0, 3),
             'finance' => $finance,
             'month' => $finance ? $reports->profitAndLoss(now()->startOfMonth()->toDateString(), null) : null,
@@ -462,17 +465,26 @@ class AdminController extends Controller
             $farm->update(['zone' => $zone]);
         }
 
-        return back()->with('ok', 'Settings saved.');
+        return back()->with('ok', 'Settings saved.'.($farm->wasChanged('weather_key') && $farm->weather_place ? ' Your weather now comes from '.$farm->weather_place.'.' : ''));
     }
 
     public function addUser(Request $request)
     {
         $this->can('settings');
+        // The same person can help on several farms of one owner. They keep their own password, and each farm its own role.
+        $known = Models\User::whereRaw('LOWER(email) = ?', [strtolower(trim((string) $request->input('email')))])->first();
+        $mine = $request->user()->farms()->wherePivot('role', 'owner')->pluck('farms.id');
+        if ($known && $known->farms()->whereIn('farms.id', $mine)->exists() && ! $this->current->farm->users()->whereKey($known->id)->exists()) {
+            $role = $request->validate(['role' => ['required', Rule::in(array_keys(config('farm.roles'))), self::inPackage('role.')]])['role'];
+            app(Access::class)->need('users');
+            $this->current->farm->users()->attach($known->id, ['role' => $role, 'level' => in_array($role, ['accountant', 'vet'], true) ? 3 : $request->user()->level]);
+
+            return back()->with('ok', "{$known->name} can now open this farm too, with the password they already have.");
+        }
         $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|email|max:190|unique:users', 'password' => 'required|string|min:8', 'role' => ['required', Rule::in(array_keys(config('farm.roles'))), self::inPackage('role.')]], ['email.unique' => 'That email already has an account.']);
         app(Access::class)->need('users');
         $user = Models\User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
-        $user->forceFill(['level' => in_array($data['role'], ['accountant', 'vet'], true) ? 3 : auth()->user()->level])->save();
-        $this->current->farm->users()->attach($user->id, ['role' => $data['role']]);
+        $this->current->farm->users()->attach($user->id, ['role' => $data['role'], 'level' => in_array($data['role'], ['accountant', 'vet'], true) ? 3 : $request->user()->level]);
 
         return back()->with('ok', "{$user->name} can now sign in.");
     }

@@ -13,6 +13,17 @@ class Farm extends Model
         return $this->hasOne(Subscription::class);
     }
 
+    protected static function booted(): void
+    {
+        // The weather follows the farm when its place changes. A pin on the map always wins over the name of a district.
+        static::saving(function (self $f) {
+            if ($f->isDirty(['region', 'street', 'country', 'latitude', 'longitude'])) {
+                $p = \App\Support\Place::point($f->region ?: $f->street, $f->country, $f->latitude, $f->longitude);
+                $f->forceFill(['weather_key' => $p['key'] ?? null, 'weather_place' => $p['name'] ?? null]);
+            }
+        });
+    }
+
     protected $casts = ['onboarded_at' => 'datetime', 'enterprises' => 'array', 'books_locked_until' => 'date', 'hectares' => 'float'];
 
     public function users()

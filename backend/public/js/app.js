@@ -66,6 +66,62 @@ document.querySelectorAll('.chart').forEach(c => {
 // The page the tour is talking about is ringed in the menu.
 const tour = document.querySelector('.tour');
 if (tour) document.querySelector(`.panel .nav[href="${tour.dataset.url}"]`)?.classList.add('shown');
+// A form belongs to the farm its page was opened for, even if another tab has changed farm since.
+const farmHere = document.querySelector('meta[name=farm]')?.content;
+if (farmHere) document.addEventListener('submit', e => {
+  const f = e.target;
+  if (f.method !== 'post' || f.elements._farm || f.dataset.any !== undefined) return;
+  f.append(Object.assign(document.createElement('input'), { type: 'hidden', name: '_farm', value: farmHere }));
+}, true);
+// Where the farm is: search the address, tap the map, or use this phone's position. Saved only with the button.
+const pinning = document.querySelector('.pinning');
+if (pinning) {
+  const f = pinning, box = f.querySelector('[data-map]'), list = f.querySelector('.found'), said = f.querySelector('[data-said]'), find = f.querySelector('[data-find]'), here = f.querySelector('[data-locate]');
+  const say = t => (said.textContent = t);
+  let map = null;
+  const set = (lat, lon) => { f.latitude.value = lat; f.longitude.value = lon; };
+  const go = (lat, lon, close) => { set(lat, lon); map?.go(lat, lon, close); };
+  if (box) new IntersectionObserver(async (seen, eye) => {
+    if (!seen[0].isIntersecting) return;
+    eye.disconnect();
+    try {
+      const { pinMap } = await import('/js/map.js');
+      const pinned = f.latitude.value !== '' && f.longitude.value !== '';
+      map = pinMap(box, { style: f.dataset.style, lat: +(pinned ? f.latitude.value : f.dataset.lat), lon: +(pinned ? f.longitude.value : f.dataset.lon), zoom: +f.dataset.zoom, pinned, moved: (a, o) => { set(a, o); say('The pin is set. Press Save the place to keep it.'); } });
+    } catch { box.closest('.mapbox').hidden = true; say('The map could not open here. The address search and GPS coordinates still work.'); }
+  }).observe(box);
+  const search = async () => {
+    const q = [f.street.value.trim(), f.region.value.trim()].filter((t, i, all) => t && !(i && all[0].toLowerCase().includes(t.toLowerCase()))).join(', ');
+    if (q.length < 3) return say('Type your address first.');
+    find.disabled = true; say('Looking'); list.hidden = true;
+    try {
+      const r = await fetch('/admin/place/find?q=' + encodeURIComponent(q.slice(0, 200)), { headers: { Accept: 'application/json', 'X-Farm-Id': farmHere } });
+      if (!r.ok) throw new Error(r.status === 429 ? 'Please wait a minute, then search again.' : 'The search did not work. Tap the map instead.');
+      const d = await r.json();
+      list.replaceChildren(...d.places.map(p => {
+        const li = document.createElement('li'), b = Object.assign(document.createElement('button'), { type: 'button', className: 'link' }), s = Object.assign(document.createElement('span'), { className: 'small muted', textContent: p.about });
+        b.textContent = p.name; b.append(document.createElement('br'), s);
+        b.addEventListener('click', () => { go(p.lat, p.lon); list.hidden = true; say(`The pin is at ${p.name}. Move it to your farm if it is not exact, then save.`); });
+        li.append(b); return li;
+      }));
+      list.hidden = !d.places.length;
+      say(!d.places.length ? 'We could not find that address. Try the road, village or nearest town, or tap the map.' : d.exact ? 'Choose the right one:' : 'We could not find the exact address. Choose the nearest one, then move the pin to your farm:');
+    } catch (e) { say(e.message); }
+    find.disabled = false;
+  };
+  find?.addEventListener('click', search);
+  if (find) f.street.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+  ['latitude', 'longitude'].forEach(n => f[n].addEventListener('change', () => { if (f.latitude.value && f.longitude.value && f.latitude.validity.valid && f.longitude.validity.valid) map?.go(+f.latitude.value, +f.longitude.value); }));
+  f.querySelector('[data-unpin]').addEventListener('click', () => { set('', ''); map?.clear(); say('The pin is removed. Press Save the place to keep it that way.'); });
+  if (navigator.geolocation && window.isSecureContext) {
+    here.hidden = false;
+    here.addEventListener('click', () => {
+      say('Looking for where you are');
+      navigator.geolocation.getCurrentPosition(p => { go(+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6), 16); say(p.coords.accuracy > 1000 ? 'This is only a rough position. Move the pin to your farm, then save.' : 'Found. Check the pin, then save.'); },
+        () => say('We may not see where you are, or could not find it. Search your address or tap the map.'), { enableHighAccuracy: true, timeout: 20000 });
+    });
+  }
+}
 // Help icons: a written explanation first, then Agriwyze AI, then a ticket to our team.
 const helper = document.querySelector('.helper');
 if (helper?.showModal) {
@@ -73,7 +129,7 @@ if (helper?.showModal) {
   const make = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || '' });
   let about = '', cycle = null, thread = null, turn = 0;
   const post = async (url, body) => {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf]').content }, body: JSON.stringify(body) });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(document.querySelector('meta[name=farm]') ? { 'X-Farm-Id': document.querySelector('meta[name=farm]').content } : {}), 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf]').content }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.errors ? Object.values(d.errors)[0][0] : d.message || 'Something went wrong. Please try again.'), { ticket: true });
     return d;

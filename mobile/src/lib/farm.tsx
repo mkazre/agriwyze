@@ -2,25 +2,28 @@ import * as Crypto from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import * as notify from './notify';
-import { jobAlarms, type Reminder } from './reminders';
+import { byFarm } from './queue';
+import { farmAlarms, type Reminder } from './reminders';
 import * as storage from './storage';
 
 export type Kpi = { label: string; value: number; unit: string; state: 'good' | 'warning' | 'critical' | null; hint: string | null };
 export type Cycle = { id: number; name: string; enterprise: string; kind: string; icon: string; doctor: 'plant' | 'animal'; feeding: boolean; quantity: number; hectares: number | null; started_on: string; fields: string[]; kpis: Kpi[]; expect?: Record<string, number>; waits?: { meat: string | null; milk: string | null } };
-export type Task = { id: number; title: string; instructions: string | null; priority: string; cycle_id: number | null; due_on: string; mode?: 'do' | 'check' | 'vet' | null; uses?: { key: string; name: string }[] };
+export type Task = { id: number; title: string; instructions: string | null; priority: string; cycle_id: number | null; due_on: string; mode?: 'do' | 'check' | 'vet' | null; sky?: boolean; when?: string | null; uses?: { key: string; name: string }[] };
+export type Level = 'good' | 'warning' | 'critical';
+export type Sky = { place: string | null; ready: boolean; updated: string | null; headline: string; now: { temp: number; rh: number; wind: number } | null; days: { date: string; max: number; min: number; rain: number; icon: string }[]; board: { name: string; icon: string; days: { level: Level; word: string; fact: string | null }[] }[]; spray: string[] };
 export type Score = { percent: number | null; done: number; due: number; late: number; streak: number };
 export type Insight = { theme: string; level: 'critical' | 'warning' | 'good' | 'info'; title: string; why: string; do: string; url: string; link: string };
 export type Account = { id: number; code: string; name: string; type: string; group: string | null };
 export type FarmDevice = { id: number; name: string; profile: string; external_id: string | null; cycle_id: number | null };
 export type Farm = {
-  farm: { id: number; name: string; region: string | null; currency: string; purpose: string | null; experience: string | null; address: string; onboarded: boolean; owner: boolean };
-  user: { id: number; name: string; level: number }; plan: { name: string | null; state: string; ends: string | null };
+  farm: { id: number; name: string; region: string | null; currency: string; purpose: string | null; experience: string | null; address: string; onboarded: boolean; owner: boolean; pinned?: boolean; street?: string | null };
+  user: { id: number; name: string; level: number }; farms?: Place[]; plan: { name: string | null; state: string; ends: string | null };
   features: string[]; shown: string[]; toured: boolean; setup: Step[]; hint: Hint | null; answers: number;
   areas: string[];
   money: { cash: number; income: number; cost: number; profit: number } | null;
   accounts: Account[]; cycles: Cycle[]; tasks: Task[]; devices: FarmDevice[];
   reminders: Reminder[]; season: { title: string; name: string; weather: string; jobs: { for: string; title: string; why: string }[] };
-  score?: Score; insights?: Insight[];
+  score?: Score; insights?: Insight[]; weather?: Sky | null;
   alerts: { id: number; title: string; body: string | null; level: string }[];
 };
 export type Step = { key: string; title: string; why: string; url: string; done: boolean; must: boolean };
@@ -38,14 +41,14 @@ let farmId: number | null = null;
 /** Signs the request in, and says which farm it is for. */
 export const keys = (): Record<string, string> => ({ ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(farmId ? { 'X-Farm-Id': String(farmId) } : {}) });
 
-export async function api<T>(path: string, options: { method?: string; json?: unknown; form?: FormData; timeout?: number } = {}): Promise<T> {
+export async function api<T>(path: string, options: { method?: string; json?: unknown; form?: FormData; timeout?: number; farm?: number } = {}): Promise<T> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), options.timeout ?? 30000);
   let r: Response;
   try {
     r = await fetch(`${API}/api/v1/${path}`, {
       method: options.method ?? (options.json || options.form ? 'POST' : 'GET'),
-      headers: { Accept: 'application/json', ...(options.json ? { 'Content-Type': 'application/json' } : {}), ...keys() },
+      headers: { Accept: 'application/json', ...(options.json ? { 'Content-Type': 'application/json' } : {}), ...keys(), ...(options.farm ? { 'X-Farm-Id': String(options.farm) } : {}) },
       body: options.form ?? (options.json ? JSON.stringify(options.json) : undefined),
       signal: stop.signal,
     });
@@ -74,6 +77,7 @@ export const money = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleS
 type Ctx = {
   state: 'loading' | 'out' | 'choose' | 'in'; farms: Place[]; locked: string; farm: Farm | null; online: boolean; waiting: number; problems: string[];
   signIn: (path: 'login' | 'register' | 'login/check', data: Record<string, string>) => Promise<void>; signOut: () => Promise<void>; choose: (id: number) => Promise<void>;
+  addFarm: (name: string, pack: string | null) => Promise<void>;
   save: (type: Action, data: Record<string, unknown>) => Promise<void>; refresh: () => Promise<void>; clearProblems: () => void;
   can: (area: string) => boolean;
   /** True when the package includes it. */
@@ -91,6 +95,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
   const [waiting, setWaiting] = useState(0);
   const [problems, setProblems] = useState<string[]>([]);
   const running = useRef<Promise<void> | null>(null);
+  const others = useRef(0);
 
   const reset = useCallback(async () => {
     token = null; farmId = null;
@@ -100,36 +105,57 @@ export function FarmProvider({ children }: { children: ReactNode }) {
     setFarm(null); setFarms([]); setLocked(''); setWaiting(0); setProblems([]); setState('out');
   }, []);
 
+  /** The phone's own alarms ring with no signal and with the app closed, for every farm on this phone. */
+  const ring = useCallback(async () => {
+    const places = await storage.read<Place[]>('farms') ?? [];
+    const all = await Promise.all(places.map(p => storage.read<Farm>(`farm.${p.id}`)));
+    await notify.schedule(farmAlarms(all.filter(f => f !== null).map(f => ({ name: f.farm.name, reminders: f.reminders, tasks: f.tasks }))));
+  }, []);
+
   const sync = useCallback(async () => {
+    const id = farmId;
+    // The farm may be changed while we wait. What arrives then is kept for its own farm, and not shown.
+    const here = () => id === farmId;
     try {
-      const queue = await storage.queueAll();
-      try {
-        for (let i = 0; i < queue.length; i += 100) {
-          const actions = queue.slice(i, i + 100).map(q => ({ uuid: q.uuid, ...JSON.parse(q.body) }));
-          const { results } = await api<{ results: { uuid: string; ok: boolean; error?: string }[] }>('sync', { json: { actions } });
-          // A refused action will never succeed by retrying, so tell the farmer and drop it.
-          const refused = results.filter(r => !r.ok).map(r => r.error ?? 'An item was refused.');
-          if (refused.length) setProblems(p => [...p, ...refused]);
-          for (const r of results) await storage.queueRemove(r.uuid);
+      // Unsent work goes to the farm it was written for, whichever farm is open now.
+      for (const [farm, queue] of byFarm(await storage.queueAll(), id)) {
+        try {
+          for (let i = 0; i < queue.length; i += 100) {
+            const { results } = await api<{ results: { uuid: string; ok: boolean; error?: string }[] }>('sync', { json: { actions: queue.slice(i, i + 100) }, farm });
+            // A refused action will never succeed by retrying, so tell the farmer and drop it.
+            const refused = results.filter(r => !r.ok).map(r => r.error ?? 'An item was refused.');
+            if (refused.length) setProblems(p => [...p, ...refused]);
+            for (const r of results) await storage.queueRemove(r.uuid);
+          }
+        } catch (e) {
+          // After a subscription ends, saved work waits on the phone and the farm can still be read.
+          if (!(e instanceof ApiError && isLocked(e))) throw e;
         }
-      } catch (e) {
-        // After a subscription ends, saved work waits on the phone and the farm can still be read.
-        if (!(e instanceof ApiError && isLocked(e))) throw e;
       }
-      const fresh = await api<Farm>('bootstrap');
-      await storage.write('farm', fresh);
-      setFarm(fresh); setOnline(true); setLocked(fresh.plan.state === 'ended' ? 'Your subscription has ended. You can read everything, but nothing new is saved until you renew.' : '');
+      const fresh = await api<Farm>('bootstrap', id ? { farm: id } : {});
+      const own = fresh.farm.id;
+      await storage.write(`farm.${own}`, fresh);
+      if (fresh.farms) { await storage.write('farms', fresh.farms); setFarms(fresh.farms); }
+      if (here()) {
+        setFarm(fresh); setOnline(true); setLocked(fresh.plan.state === 'ended' ? 'Your subscription has ended. You can read everything, but nothing new is saved until you renew.' : '');
+      }
+      // Now and then the other farms are fetched too, so they open without signal and their reminders ring.
+      if (Date.now() - others.current > 30 * 60000) {
+        others.current = Date.now();
+        for (const p of (fresh.farms ?? []).filter(p => p.id !== own)) await api<Farm>('bootstrap', { farm: p.id }).then(f => storage.write(`farm.${p.id}`, f)).catch(() => undefined);
+      }
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         // Keep unsent work on the phone: only the sign-in is cleared.
         token = null; await storage.secret.clear(); setState('out');
       } else if (e instanceof ApiError && e.status === 0) setOnline(false);
-      else if (e instanceof ApiError && isLocked(e)) setLocked(e.message);
+      else if (e instanceof ApiError && isLocked(e)) { if (here()) setLocked(e.message); }
       else setProblems(p => [...new Set([...p, (e as Error).message])]);
     } finally {
       setWaiting((await storage.queueAll()).length);
+      void ring();
     }
-  }, []);
+  }, [ring]);
 
   /** One sync at a time. Callers share the run in progress. */
   const refresh = useCallback(() => (running.current ??= sync().finally(() => { running.current = null; })), [sync]);
@@ -142,15 +168,12 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       const places = await storage.read<Place[]>('farms') ?? [];
       setFarms(places);
       if (!farmId && places.length > 1) return setState('choose');
-      setFarm(await storage.read<Farm>('farm'));
+      // A copy saved by an older version of the app was kept under one name.
+      setFarm(await storage.read<Farm>(`farm.${farmId}`) ?? await storage.read<Farm>('farm'));
       setState('in');
       void refresh();
     })();
   }, [refresh]);
-
-  // The phone's own alarms ring with no signal and with the app closed.
-  const reminders = farm?.reminders; const tasks = farm?.tasks;
-  useEffect(() => { if (state === 'in' && reminders) void notify.schedule([...reminders, ...jobAlarms(tasks ?? [])]); }, [state, reminders, tasks]);
 
   useEffect(() => {
     if (state !== 'in') return;
@@ -178,23 +201,37 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       const pick = r.farms.length === 1 ? r.farms[0].id : r.farms.find(f => f.id === last)?.id ?? null;
       farmId = pick;
       await storage.write('farms', r.farms); setFarms(r.farms);
+      others.current = 0;
       if (!pick) { setFarm(null); return setState(r.farms.length ? 'choose' : 'in'); }
       await storage.write('farmId', pick);
       setState('in');
       await refresh();
     },
     choose: async id => {
-      await running.current;
-      // Unsent work belongs to the farm it was written for.
-      if ((await storage.queueAll()).length) throw new Error('Some work has not been sent yet. Connect first, then change farm.');
+      const saved = await storage.read<Farm>(`farm.${id}`);
+      if (!saved && !online) throw new Error('This farm has not been opened on this phone yet. Connect once, then it also works without signal.');
+      // Every screen is closed first, so nothing of the last farm stays in view.
+      setState('loading');
       farmId = id;
-      await storage.write('farmId', id); await storage.write('farm', null);
-      setFarm(null); setLocked(''); setState('in');
+      await storage.write('farmId', id);
+      setFarm(saved); setLocked('');
+      setState('in');
+      void (running.current ? running.current.then(refresh) : refresh());
+    },
+    addFarm: async (name, pack) => {
+      const r = await api<{ id: number; farms: Place[] }>('farms', { json: { name, package: pack } });
+      await storage.write('farms', r.farms); setFarms(r.farms);
+      setState('loading');
+      farmId = r.id;
+      await storage.write('farmId', r.id);
+      setFarm(null); setLocked('');
+      await running.current;
       await refresh();
+      setState('in');
     },
     signOut: async () => { await api('logout', { method: 'POST' }).catch(() => undefined); await reset(); },
     save: async (type, data) => {
-      await storage.queueAdd(newId(), JSON.stringify({ type, data }));
+      await storage.queueAdd(newId(), JSON.stringify({ type, data, farm: farmId }));
       setWaiting(n => n + 1);
       if (type === 'task') setFarm(f => f && { ...f, tasks: f.tasks.filter(t => t.id !== data.task_id) });
       if (type === 'reminder') setFarm(f => f && { ...f, reminders: f.reminders.map(r => (r.id === data.reminder_id && r.date === data.date ? { ...r, done: true } : r)) });

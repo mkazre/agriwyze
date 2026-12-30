@@ -22,8 +22,9 @@ class Catalog
         $list = fn (array $areas) => collect($modules)->filter(fn ($m) => in_array($m['area'], $areas, true))->mapWithKeys(fn ($m, $k) => ["m.$k" => $m['label']])->all();
 
         return [
-            'Everyday farming' => ['health' => 'Treatment programme with doses and reminders', 'builder' => 'Farm builder', 'builder.request' => 'Ask us to build it', 'batches' => 'Start and run batches', 'records' => 'Daily records', 'passport' => 'Public batch passport', 'dip-plan' => '5-4-4 dipping plan', 'feeding' => 'Feeding guides', 'feeding.plan' => 'Save a feeding plan with reminders', 'season' => 'Farming year', 'season.tasks' => 'Add season jobs to tasks'] + $list(['production']),
-            'Doctor and adviser' => ['insights' => 'Insights from your records', 'insights.ai' => 'AI insight reports', 'doctor' => 'Doctor photo scans', 'doctor.review' => 'Vet or lab check on scans', 'advisor' => 'Profit adviser questions', 'advisor.plan' => 'AI profit plan', 'help.chat' => 'Ask Agriwyze AI on every help icon'],
+            'Everyday farming' => ['health' => 'Treatment programme with doses and reminders', 'builder' => 'Farm builder', 'builder.request' => 'Ask us to build it', 'batches' => 'Start and run batches', 'records' => 'Daily records', 'passport' => 'Public batch passport', 'dip-plan' => '5-4-4 dipping plan', 'feeding' => 'Feeding guides', 'feeding.plan' => 'Save a feeding plan with reminders', 'season' => 'Farming year', 'season.tasks' => 'Add season jobs to tasks', 'growth' => 'Expected weight, feed, water and eggs for the age', 'suggest' => 'Suggested recipes, stock, budgets and other entries', 'place' => 'What suits your area', 'map' => 'Address search and map pin for the farm'] + $list(['production']),
+            'Weather' => ['weather' => 'Forecast, warnings and rain season (master switch)', 'weather.jobs' => 'Jobs from the forecast on the daily list', 'weather.water' => 'Spray clock, watering and good days', 'weather.plant' => 'When to plant, and harvest on rain alone', 'weather.ai' => 'AI weather plan'],
+            'Doctor and adviser' => ['insights' => 'Insights from your records', 'insights.ai' => 'AI insight reports', 'insights.plan' => 'Put an AI plan on the job list', 'doctor' => 'Doctor photo scans', 'doctor.treat' => 'Start a treatment from a scan, with reminders', 'doctor.review' => 'Vet or lab check on scans', 'advisor' => 'Profit adviser questions', 'advisor.plan' => 'AI profit plan', 'help.chat' => 'Ask Agriwyze AI on every help icon'],
             'Community' => ['community' => 'Read communities', 'community.post' => 'Post and comment', 'community.create' => 'Start communities'],
             'Stock and recipes' => ['stock' => 'Stock overview', 'stock.move' => 'Use and adjust stock', 'recipes.mix' => 'Mix a recipe', 'ration' => 'Ration optimiser'] + $list(['stock']),
             'Money' => ['finance' => 'Money section (master switch)', 'finance.cash' => 'Money in and out', 'sales' => 'Sales invoices', 'purchases' => 'Purchase bills', 'credit-notes' => 'Credit notes', 'recurring' => 'Repeating invoices', 'journal' => 'Journal', 'reconcile' => 'Reconcile', 'bank-import' => 'Bank statement import and matching', 'assets' => 'Assets, wages and valuations', 'forecast' => 'Cash forecast', 'multi-currency' => 'Foreign currency invoices'] + $list(['finance']),
@@ -32,7 +33,7 @@ class Catalog
             'Roles you can give' => collect(config('farm.roles'))->keys()->mapWithKeys(fn ($r) => ["role.$r" => ucfirst($r)])->all(),
             'Device types' => collect(config('devices.profiles'))->mapWithKeys(fn ($d, $k) => ["device.$k" => $d['name']])->all(),
             'Store' => ['store' => 'Shop in the online store', 'store.books' => 'Put deliveries into stock and accounts'],
-            'Everywhere' => ['mobile' => 'Phone app', 'export' => 'Export to CSV'],
+            'Everywhere' => ['farms.add' => 'Add another farm', 'mobile' => 'Phone app', 'export' => 'Export to CSV'],
             'Calculators' => ['tools' => 'Calculators (master switch)'] + collect(Tools::all())->mapWithKeys(fn ($t, $k) => ["tool.$k" => $t['name']])->all(),
             'What they can farm' => collect(config('enterprises.types'))->mapWithKeys(fn ($t, $k) => ["farm.$k" => $t['name']])->all(),
         ];
@@ -65,7 +66,7 @@ class Catalog
             'records' => $l('Farming', 'Daily records', 'month', Models\DailyRecord::class),
             'scans' => $l('AI', 'Doctor scans', 'month', Models\Diagnosis::class),
             'questions' => $l('AI', 'Adviser questions', 'month', Models\AdvisorMessage::class),
-            'insight_reports' => $l('AI', 'AI insight reports', 'month', Models\InsightReport::class),
+            'insight_reports' => $l('AI', 'AI insight reports and weather plans', 'month', Models\InsightReport::class),
             'designs' => $l('Farming', 'Saved building plans', 'now', Models\Design::class),
             'help_questions' => $l('AI', 'Questions to Agriwyze AI in help', 'month', Models\HelpMessage::class),
             'ai_tokens' => $l('AI', 'AI tokens', 'month'),
@@ -98,13 +99,13 @@ class Catalog
     /** Route (without the api/v1 prefix) => feature. null = open to every subscriber. {x} is filled from the address. */
     private const ROUTES = [
         'admin' => null, 'admin/welcome' => null, 'admin/start' => null, 'admin/journey' => null, 'admin/billing' => null, 'admin/billing/cancel' => null,
-        'admin/settings' => null, 'admin/settings/users' => 'team', 'admin/alerts/{id}/resolve' => null, 'admin/support' => null, 'admin/support/{id}' => null, 'admin/support/{id}/photo/{message}' => null, 'support' => null, 'support/{id}' => null, 'support/{id}/photo/{message}' => null, 'admin/help' => null, 'admin/help/ask' => 'help.chat', 'help' => null, 'help/ask' => 'help.chat',
+        'admin/settings' => null, 'admin/settings/users' => 'team', 'admin/farms' => null, 'POST admin/farms' => 'farms.add', 'admin/farms/{id}/open' => null, 'farms' => null, 'POST farms' => 'farms.add', 'admin/place' => null, 'admin/place/find' => 'map', 'place' => null, 'place/find' => 'map', 'admin/alerts/{id}/resolve' => null, 'admin/support' => null, 'admin/support/{id}' => null, 'admin/support/{id}/photo/{message}' => null, 'support' => null, 'support/{id}' => null, 'support/{id}/photo/{message}' => null, 'admin/help' => null, 'admin/help/ask' => 'help.chat', 'help' => null, 'help/ask' => 'help.chat',
         'admin/enterprises' => 'batches', 'admin/enterprises/{type}' => 'batches', 'admin/cycles' => 'batches', 'admin/cycles/{id}' => 'batches', 'admin/cycles/{id}/record' => 'records', 'admin/cycles/{id}/dip-plan' => 'dip-plan',
         'admin/tasks/{id}/done' => 'm.tasks', 'admin/reminders/{id}/done' => 'm.reminders',
-        'admin/health' => 'health', 'admin/health/{id}' => 'health', 'admin/doctor/{id}/treat' => ['doctor', 'health'], 'admin/information' => null, 'information' => null,
-        'admin/insights' => 'insights', 'POST admin/insights' => 'insights.ai', 'admin/insights/{id}' => 'insights.ai', 'admin/insights/{id}/plan' => 'insights.ai',
+        'admin/health' => 'health', 'admin/health/{id}' => 'health', 'admin/doctor/{id}/treat' => ['doctor', 'health', 'doctor.treat'], 'admin/information' => null, 'information' => null,
+        'admin/weather' => 'weather', 'weather' => 'weather', 'admin/insights' => 'insights', 'POST admin/insights' => 'insights.ai', 'admin/insights/{id}' => 'insights.ai', 'admin/insights/{id}/plan' => ['insights.ai', 'insights.plan'],
         'admin/builder' => 'builder', 'admin/builder/{type}' => 'builder', 'admin/designs/{id}' => 'builder',
-        'health' => 'health', 'health/{id}' => 'health', 'scans/{id}/treat' => ['doctor', 'health'], 'insights' => 'insights', 'POST insights' => 'insights.ai', 'builder' => 'builder', 'builder/{type}' => 'builder',
+        'health' => 'health', 'health/{id}' => 'health', 'scans/{id}/treat' => ['doctor', 'health', 'doctor.treat'], 'insights' => 'insights', 'POST insights' => 'insights.ai', 'builder' => 'builder', 'builder/{type}' => 'builder',
         'admin/feeding/{type?}' => 'feeding', 'POST admin/feeding/{type}' => 'feeding.plan', 'admin/season/{month?}' => 'season', 'POST admin/season/{month}' => 'season.tasks',
         'admin/community' => 'community', 'POST admin/community' => 'community.create', 'admin/community/name' => 'community', 'admin/community/c/{slug}' => 'community', 'POST admin/community/c/{slug}' => 'community.post', 'admin/community/c/{slug}/join' => 'community',
         'admin/community/post/{id}' => 'community', 'admin/community/post/{id}/comment' => 'community.post', 'admin/community/post/{id}/helpful' => 'community', 'admin/community/{target}/{id}/report' => 'community', 'admin/community/{target}/{id}/{action}' => 'community', 'admin/community/block/{id}' => 'community',
@@ -116,7 +117,7 @@ class Catalog
         'admin/finance/invoice/{id}/credit' => 'credit-notes', 'admin/finance/invoice/{id}/repeat' => 'recurring', 'admin/finance/recurring' => 'recurring', 'admin/finance/recurring/{id}' => 'recurring',
         'admin/finance/journal' => 'journal', 'admin/finance/journal/{id}/reverse' => 'journal', 'admin/finance/reports/{name}' => 'report.{name}', 'admin/finance/reconcile' => 'reconcile', 'admin/finance/bank' => 'bank-import', 'admin/finance/bank/{id}' => 'bank-import',
         'admin/finance/forecast' => 'forecast', 'admin/finance/assets' => 'assets', 'admin/finance/assets/{action}' => 'assets',
-        'admin/m/{key}' => 'm.{key}', 'admin/m/{key}/export' => ['m.{key}', 'export'], 'admin/m/{key}/new' => 'm.{key}', 'admin/m/{key}/suggested' => 'm.{key}', 'admin/m/{key}/{id}' => 'm.{key}', 'admin/m/{key}/{id?}' => 'm.{key}',
+        'admin/m/{key}' => 'm.{key}', 'admin/m/{key}/export' => ['m.{key}', 'export'], 'admin/m/{key}/new' => 'm.{key}', 'admin/m/{key}/suggested' => ['m.{key}', 'suggest'], 'admin/m/{key}/{id}' => 'm.{key}', 'admin/m/{key}/{id?}' => 'm.{key}',
         'admin/store' => 'store', 'admin/store/p/{id}' => 'store', 'admin/store/cart' => 'store', 'admin/store/feeding' => ['store', 'feeding'], 'admin/store/checkout' => 'store', 'admin/store/orders' => 'store', 'admin/store/orders/{number}' => 'store', 'admin/store/orders/{number}/{action}' => 'store',
         // Phone app
         'logout' => null, 'bootstrap' => null, 'journey' => null, 'welcome' => null, 'sync' => null, 'animals/{code}' => 'm.animals', 'tools' => 'tools', 'tools/{key}' => ['tools', 'tool.{key}'], 'feeding/{type}' => 'feeding', 'POST feeding/{type}' => 'feeding.plan',

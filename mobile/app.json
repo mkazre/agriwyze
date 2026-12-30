@@ -26,6 +26,7 @@
       ["expo-notifications", { "color": "#0b6b45", "enableRemoteNotifications": false }],
       ["expo-image-picker", { "photosPermission": "Choose photos of plants or animals for the Doctor.", "cameraPermission": "Take photos of plants or animals for the Doctor.", "microphonePermission": false }],
       ["react-native-ble-plx", { "neverForLocation": true, "bluetoothAlwaysPermission": "Read farm thermometers, scales and sensors near you." }],
+      ["expo-location", { "locationWhenInUsePermission": "Pin your farm on the map, so the weather is for your own land.", "isAndroidBackgroundLocationEnabled": false }],
       "expo-font"
     ],
     "experiments": { "typedRoutes": false }

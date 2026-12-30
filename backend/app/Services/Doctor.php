@@ -119,6 +119,9 @@ TXT;
             $facts['Recent treatments'] = $c->treatments()->latest('date')->take(5)->get(['date', 'kind', 'product', 'reason'])->toJson();
             $facts['Recent sensor readings'] = Reading::where('cycle_id', $c->id)->where('quality', 'measured')->latest('recorded_at')->take(12)->get(['metric', 'value', 'recorded_at'])->toJson();
         }
+        if ($w = app(Weather\Weather::class)->facts()) {
+            $facts['Weather here'] = json_encode($w, JSON_UNESCAPED_UNICODE);
+        }
         if ($a = $d->animal) {
             $facts['Animal'] = "{$a->tag}, {$a->breed}, sex {$a->sex}, born ".($a->born_on?->format('j M Y') ?? 'unknown');
             $facts['Animal history'] = AnimalEvent::where('animal_id', $a->id)->latest('date')->take(10)->get(['date', 'type', 'value', 'detail'])->toJson()

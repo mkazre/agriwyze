@@ -74,7 +74,7 @@ class ApiController extends Controller
 
     private function session(User $user, string $device): array
     {
-        return ['token' => $user->createToken($device, ['*'], now()->addDays(180))->plainTextToken, 'user' => $user->only('id', 'name', 'email'), 'farms' => $user->farms->map(fn ($f) => ['id' => $f->id, 'name' => $f->name, 'role' => $f->pivot->role, 'address' => Instance::shown($f)])->values()];
+        return ['token' => $user->createToken($device, ['*'], now()->addDays(180))->plainTextToken, 'user' => $user->only('id', 'name', 'email'), 'farms' => \App\Http\Controllers\FarmsController::short($user)];
     }
 
     public function logout(Request $request)
@@ -95,12 +95,14 @@ class ApiController extends Controller
         $user = request()->user();
         $access = app(Access::class);
         $journey = app(Journey::class);
-        $asked = ['doctor', 'advisor', 'community', 'community.post', 'feeding', 'feeding.plan', 'store', 'tools', 'devices', 'm.animals', 'm.animal-events', 'records', 'batches', 'finance.cash', 'help.chat', 'season', 'm.tasks', 'm.reminders', 'health', 'insights', 'insights.ai', 'builder', 'builder.request'];
+        $asked = ['doctor', 'advisor', 'community', 'community.post', 'feeding', 'feeding.plan', 'store', 'tools', 'devices', 'm.animals', 'm.animal-events', 'records', 'batches', 'finance.cash', 'help.chat', 'season', 'm.tasks', 'm.reminders', 'health', 'insights', 'insights.ai', 'weather', 'weather.ai', 'map', 'farms.add', 'builder', 'builder.request'];
         app(\App\Services\Programme::class)->ready();
+        $sky = app(\App\Services\Weather\Advice::class);
+        $sky->sync();
 
         return [
-            'farm' => $this->current->farm->only('id', 'name', 'region', 'currency', 'purpose', 'experience') + ['address' => Instance::shown($this->current->farm), 'onboarded' => (bool) $this->current->farm->onboarded_at, 'owner' => $this->current->role === 'owner'],
-            'user' => $user->only('id', 'name', 'level'),
+            'farm' => $this->current->farm->only('id', 'name', 'region', 'currency', 'purpose', 'experience') + ['address' => Instance::shown($this->current->farm), 'onboarded' => (bool) $this->current->farm->onboarded_at, 'owner' => $this->current->role === 'owner', 'pinned' => $this->current->farm->latitude !== null, 'street' => $this->current->farm->street],
+            'user' => $user->only('id', 'name', 'level'), 'farms' => \App\Http\Controllers\FarmsController::short($user),
             'plan' => ['name' => $access->subscription()?->package->name, 'state' => $access->state(), 'ends' => $access->subscription()?->endsAt()?->toDateString()],
             'features' => array_values(array_filter($asked, fn ($k) => $access->has($k))),
             // Tools this person has reached. The rest wait behind "Show every tool".
@@ -108,7 +110,7 @@ class ApiController extends Controller
             'toured' => $journey->tourState($user)['done'],
             'setup' => $journey->setup($user),
             'hint' => $journey->next($user),
-            'answers' => Models\Ticket::where('user_id', $user->id)->where('unread', true)->count(),
+            'answers' => Models\Ticket::where('farm_id', $this->current->id())->where('user_id', $user->id)->where('unread', true)->count(),
             'areas' => collect(['production', 'stock', 'people', 'devices', 'doctor', 'finance', 'settings'])->filter(fn ($a) => $this->current->allows($a))->values(),
             'money' => $finance ? ['cash' => round($reports->balances(null, null)->where('group', 'cash')->sum('balance'), 2), 'income' => $month['total_income'], 'cost' => $month['total_cost'], 'profit' => $month['net']] : null,
             'accounts' => $finance ? Models\Account::where('active', true)->orderBy('code')->get(['id', 'code', 'name', 'type', 'group']) : [],
@@ -119,9 +121,10 @@ class ApiController extends Controller
 
                 return $c->only('id', 'name', 'enterprise', 'quantity', 'hectares') + ['started_on' => $c->started_on->toDateString(), 'icon' => $def['icon'] ?? '', 'kind' => $def['name'] ?? '', 'doctor' => $def['doctor'] ?? 'plant', 'feeding' => FeedPlan::has($c->enterprise), 'fields' => $def['fields'] ?? [], 'expect' => (object) \App\Support\Growth::today($c, $m['alive']), 'waits' => array_map(fn ($d) => $d?->toDateString(), $metrics->waits($c)), 'kpis' => array_values($finance ? $kpis : array_diff_key($kpis, array_flip($hide)))];
             }),
+            'weather' => $access->has('weather') ? \App\Http\Controllers\WeatherController::small(app(\App\Services\Weather\Weather::class), $sky) : null,
             'score' => app(\App\Services\Programme::class)->score(),
             'insights' => $access->has('insights') ? array_slice(app(\App\Services\Insights::class)->all($finance), 0, 3) : [],
-            'tasks' => Models\Task::with('item')->whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->take(100)->get()->map(fn ($t) => $t->only('id', 'title', 'instructions', 'priority', 'cycle_id') + ['due_on' => $t->due_on->toDateString(), 'mode' => $t->item?->mode, 'uses' => collect($t->item?->uses)->map(fn ($k) => ['key' => $k, 'name' => config("medicines.{$k}.name")])->values()]),
+            'tasks' => Models\Task::with('item')->whereNull('completed_at')->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->take(100)->get()->map(fn ($t) => $t->only('id', 'title', 'instructions', 'priority', 'cycle_id') + ['due_on' => $t->due_on->toDateString(), 'mode' => $t->item?->mode, 'sky' => (bool) $t->weather_key, 'when' => $t->item && $t->item->mode !== 'check' ? $sky->hint($t->item->kind(), $t->due_on) : null, 'uses' => collect($t->item?->uses)->map(fn ($k) => ['key' => $k, 'name' => config("medicines.{$k}.name")])->values()]),
             'alerts' => Models\Alert::whereNull('resolved_at')->latest()->take(20)->get(['id', 'title', 'body', 'level', 'created_at']),
             'reminders' => $this->current->allows('production') ? Models\Reminder::upcoming(14)->take(200)->values() : [],
             'season' => Season::month(today()->month, Cycle::where('status', 'active')->distinct()->pluck('enterprise')->all()),
@@ -282,7 +285,7 @@ class ApiController extends Controller
     private function canTreat(Diagnosis $d): ?array
     {
         $e = $d->status === 'done' && ($d->cycle_id || $d->animal_id) && ! ($d->result['notifiable'] ?? false) ? \App\Services\Doctor::enterprise($d) : null;
-        if (! $e || ! $this->current->allows('production') || ! app(Access::class)->has('health')) {
+        if (! $e || ! $this->current->allows('production') || ! app(Access::class)->has('health') || ! app(Access::class)->has('doctor.treat')) {
             return null;
         }
 

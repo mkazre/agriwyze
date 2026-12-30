@@ -34,7 +34,7 @@ class Journey
 
     private function put(User $u, array $change): void
     {
-        $u->forceFill(['journey' => array_replace($this->state($u), $change)])->save();
+        $this->at->remember($u, ['journey' => array_replace($this->state($u), $change)]);
     }
 
     /** What must have happened before a tool is worth showing, and how we explain it. Asked in this order. */
@@ -148,7 +148,7 @@ class Journey
 
     public function level(User $u, int $level): void
     {
-        $u->forceFill(['level' => max(1, min(3, $level))])->save();
+        $this->at->remember($u, ['level' => max(1, min(3, $level))]);
     }
 
     // ---- Setup ------------------------------------------------------------
@@ -163,6 +163,9 @@ class Journey
         $out = [];
         if ($this->at->allows('settings')) {
             $out[] = $step('place', 'Say where your farm is', 'Season advice and later weather need your district.', '/admin/settings', filled($f->region), true);
+            if ($can->has('weather') || $can->has('map')) {
+                $out[] = $step('pin', 'Pin your farm on the map', 'Then the weather, warnings and planting dates are for your own land.', '/admin/settings', $f->latitude !== null);
+            }
             $out[] = $step('size', 'Enter the size of your farm', 'Costs and yields for each hectare need it.', '/admin/settings', $f->hectares > 0);
         }
         if ($first && $can->has('batches')) {

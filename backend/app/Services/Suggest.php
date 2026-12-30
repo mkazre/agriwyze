@@ -17,6 +17,9 @@ class Suggest
     /** @return array<string, array{title: string, why: string, data: array}> what is worth adding and is not there yet */
     public function for(string $module): array
     {
+        if (! app(\App\Support\Access::class)->has('suggest')) {
+            return [];
+        }
         return match ($module) {
             'items' => $this->items(), 'recipes' => $this->recipes(), 'budgets' => $this->budgets(),
             'reminders' => $this->reminders(), 'alert-rules' => $this->alerts(), default => [],

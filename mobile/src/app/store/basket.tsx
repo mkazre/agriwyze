@@ -11,7 +11,7 @@ import { Button, C, Card, Field, Icon, Note, Row, Screen, T } from '@/ui';
 export default function BasketScreen() {
   const { farm, can } = useFarm();
   const [b, setB] = useState<Basket | null>(null);
-  const [f, setF] = useState({ contact_name: farm?.user.name ?? '', phone: '', address: '' });
+  const [f, setF] = useState({ contact_name: farm?.user.name ?? '', phone: '', address: [farm?.farm.street, farm?.farm.region].filter(Boolean).join(', ') });
   const [script, setScript] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

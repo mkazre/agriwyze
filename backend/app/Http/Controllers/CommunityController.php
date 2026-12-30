@@ -54,7 +54,7 @@ class CommunityController extends Controller
     {
         Community::ensureTopics();
         $u = $request->user();
-        $all = Community::withCount(['members', 'posts' => fn ($q) => $q->visibleTo($u)])->withExists(['members as joined' => fn ($q) => $q->whereKey($u->id)])->orderBy('name')->get();
+        $all = Community::withCount(['members', 'posts' => fn ($q) => $q->visibleTo($u)])->withExists(['farms as joined' => fn ($q) => $q->where('farms.id', app(\App\Support\CurrentFarm::class)->id())->where('community_farm.user_id', $u->id)])->orderBy('name')->get();
         $mine = $all->where('joined', true);
         $feed = $this->posts($u)->visibleTo($u)->when($mine->isNotEmpty(), fn ($q) => $q->whereIn('community_id', $mine->pluck('id')))->latest('id')->take(20)->get()->map(fn ($p) => self::postData($p, $u));
         $data = ['communities' => $all->map(fn ($c) => $this->row($c, $u))->values(), 'feed' => $feed, 'name' => $u->shownName()];
@@ -66,7 +66,7 @@ class CommunityController extends Controller
     {
         Community::ensureTopics();
         $u = $request->user();
-        $c = Community::withCount(['members', 'posts' => fn ($q) => $q->visibleTo($u)])->withExists(['members as joined' => fn ($q) => $q->whereKey($u->id)])->where('slug', $slug)->firstOrFail();
+        $c = Community::withCount(['members', 'posts' => fn ($q) => $q->visibleTo($u)])->withExists(['farms as joined' => fn ($q) => $q->where('farms.id', app(\App\Support\CurrentFarm::class)->id())->where('community_farm.user_id', $u->id)])->where('slug', $slug)->firstOrFail();
         $moderator = $c->moderatedBy($u);
         $term = $request->string('q')->trim()->limit(80, '')->value();
         $kind = $request->input('kind');

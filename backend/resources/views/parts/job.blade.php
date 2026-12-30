@@ -1,6 +1,8 @@
 @php($i = $t->item) @php($late = $t->due_on->lt(today())) @php($check = $i?->mode === 'check') @php($due = $t->due_on->lte(today()))
 <li class="job"><div class="grow"><strong>{{ $t->title }}</strong> {{ help($t->title.'. '.\Illuminate\Support\Str::limit(strtok((string) $t->instructions, "\n"), 160), $t->cycle_id) }}
 <div class="small muted">@if($show ?? true){{ $t->cycle?->name }}@endif @if($i?->medicine() && ! $check){{ ($show ?? true) && $t->cycle ? '· ' : '' }}{{ $i->product ?: $i->medicine()['name'] }}@endif</div>
+@if($i && ! $check && ($tip = app(\App\Services\Weather\Advice::class)->hint($i->kind(), $t->due_on)))<p class="skytip">{{ icon('rain', 16) }} {{ $tip }}</p>@endif
+@if($t->weather_key)<span class="skytip">{{ icon(\App\Services\Weather\Advice::ICONS[strtok($t->weather_key, ':')] ?? 'rain', 16) }} From the forecast</span>@endif
 @if($t->instructions)<details><summary>{{ $check ? 'What to look for' : 'How to do it' }}</summary><div class="small">@foreach(explode("\n", $t->instructions) as $line)<p>{{ $line }}</p>@endforeach @if($i)<p>{{ $i->why }}</p><p><a href="/admin/health/{{ $i->id }}">See the dose, or change it</a></p>@endif</div></details>@endif</div>
 <div class="jobdo"><span class="tag {{ $late ? 'critical' : ($t->due_on->isToday() ? 'warning' : '') }}">{{ $late ? 'Late, ' : '' }}{{ $t->due_on->isToday() ? 'Today' : $t->due_on->format('j M') }}</span>
 <form method="post" action="/admin/tasks/{{ $t->id }}/done">@csrf<input type="hidden" name="outcome" value="{{ $check ? 'clear' : 'done' }}"><button class="btn sm {{ $due ? '' : 'alt' }}">{{ icon('check', 16) }} {{ $check ? 'Looked, all fine' : 'Done' }}</button></form>

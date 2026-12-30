@@ -41,6 +41,7 @@ TXT;
             $topic ? "Our written explanation, which they have seen: {$topic['means']} Steps: ".implode(' ', $topic['how']) : null,
             'Farm: '.($f->region ?: 'district not given').", {$f->country}. Farms ".strtolower(config("farm.purposes.{$f->purpose}") ?? '').'. '.($f->experience === 'new' ? 'New to farming.' : 'Experienced.'),
             'Date: '.today()->format('j F Y'),
+            ($w = app(Weather\Weather::class)->facts()['forecast'] ?? null) ? 'Weather forecast: '.implode('; ', array_slice($w, 0, 4)) : null,
             $cycle ? "Batch: {$cycle->name}, ".($cycle->definition()['name'] ?? $cycle->enterprise).", {$cycle->quantity} started, day ".((int) $cycle->started_on->diffInDays(today())).'.' : null,
         ]);
         $turns = [];

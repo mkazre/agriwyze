@@ -54,6 +54,15 @@ class SiteController extends Controller
         return array_map(fn ($s) => ['use' => $s['use'], 'list' => is_string($s['list']) ? $extra[$s['list']]()->unique()->values()->all() : $s['list']], config('sources'));
     }
 
+    /** A bare map for the phone app, which has none of its own. It holds nothing about anyone. */
+    public function map(\Illuminate\Http\Request $r)
+    {
+        abort_unless(config('maps.on'), 404);
+        $d = $r->validate(['lat' => 'nullable|numeric|between:-90,90', 'lon' => 'nullable|numeric|between:-180,180', 'zoom' => 'nullable|integer|between:1,18', 'pinned' => 'nullable|boolean']);
+
+        return view('site.map', ['lat' => (float) ($d['lat'] ?? -19), 'lon' => (float) ($d['lon'] ?? 29.8), 'zoom' => (int) ($d['zoom'] ?? 5), 'pinned' => (bool) ($d['pinned'] ?? false)]);
+    }
+
     public function information()
     {
         return view('site.information', ['sources' => self::sources(), 'email' => \App\Models\PlatformSetting::get('email')]);

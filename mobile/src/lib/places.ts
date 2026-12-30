@@ -7,6 +7,7 @@ const TOOLS: Tool[] = [
   { url: '/admin/enterprises', feature: 'batches', area: 'production', to: '/new', name: 'Start a batch or field', icon: 'sprout', about: 'Choose what you farm. Its calendar and records are set up for you.' },
   { url: '/admin/doctor', feature: 'doctor', area: 'doctor', to: '/doctor', name: 'Doctor', icon: 'camera', about: 'Photograph a sick plant or animal. See the likely cause and what to do first.' },
   { url: '/admin/health', feature: 'health', area: 'production', to: '/health', name: 'Treatments and sprays', icon: 'drop', about: 'Every vaccine, dip, spray and check, with the dose and the day.' },
+  { url: '/admin/weather', feature: 'weather', area: null, to: '/weather', name: 'Weather', icon: 'rain', about: 'The days ahead for what you farm, when to spray and plant, and what to do.' },
   { url: '/admin/insights', feature: 'insights', area: null, to: '/insights', name: 'Insights', icon: 'star', about: 'What your records say about money, growth and losses, and what to do.' },
   { url: '/admin/builder', feature: 'builder', area: null, to: '/builder', name: 'Farm builder', icon: 'home', about: 'Design a house, pond, kraal or field. See the plan, materials and cost.' },
   { url: '/admin/feeding', feature: 'feeding', area: null, to: '/feeding', name: 'Feeding guides', icon: 'book', about: 'What to feed, how much and when, for the number of animals you have.' },
@@ -29,6 +30,7 @@ export function tools(farm: Farm): { tool: Tool; ready: boolean }[] {
 export function stepPlace(key: string, farm: Farm): string | null {
   const fed = farm.cycles.find(c => c.feeding);
   if (key === 'place' || key === 'size') return farm.farm.owner ? '/welcome' : null;
+  if (key === 'pin') return farm.areas.includes('settings') ? '/place' : null;
   if (key === 'batch') return '/new';
   if (key === 'feeding') return fed ? `/feeding/${fed.enterprise}?cycle=${fed.id}` : null;
   if (key === 'record') return farm.cycles.length ? `/cycle/${farm.cycles[0].id}` : '/new';

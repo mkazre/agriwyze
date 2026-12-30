@@ -6,6 +6,7 @@ use App\Models\Comment;
 use App\Models\Community;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\CurrentFarm;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,10 +29,18 @@ class Forum
     public function join(Community $c, User $u): void
     {
         $c->members()->syncWithoutDetaching([$u->id]);
+        // Followed on this farm only. The name and any ban go with the person.
+        if ($farm = app(CurrentFarm::class)->id()) {
+            DB::table('community_farm')->insertOrIgnore(['community_id' => $c->id, 'farm_id' => $farm, 'user_id' => $u->id]);
+        }
     }
 
     public function leave(Community $c, User $u): void
     {
+        DB::table('community_farm')->where(['community_id' => $c->id, 'farm_id' => app(CurrentFarm::class)->id(), 'user_id' => $u->id])->delete();
+        if (DB::table('community_farm')->where(['community_id' => $c->id, 'user_id' => $u->id])->exists()) {
+            return; // still followed on another farm
+        }
         // Keep the row of a banned member, or leaving and joining again would lift the ban.
         DB::table('community_user')->where(['community_id' => $c->id, 'user_id' => $u->id, 'banned' => false])->delete();
     }
@@ -46,6 +55,7 @@ class Forum
         return DB::transaction(function () use ($u, $d, $slug) {
             $c = Community::create($d + ['slug' => $slug, 'created_by' => $u->id, 'icon' => config('enterprises.types.'.($d['topic'] ?? '').'.icon', 'sprout')]);
             $c->members()->attach($u->id, ['moderator' => true]);
+            $this->join($c, $u);
 
             return $c;
         });

@@ -15,13 +15,13 @@
     $stop = request()->query('tour') ? $journey->stop($me, (string) request()->query('tour'), $platform) : null;
     $sub = $platform || $at->farm?->kind === 'platform' ? null : app(\App\Support\Access::class)->subscription();
     $state = $sub?->state();
-    $answers = $platform ? 0 : \App\Models\Ticket::where('user_id', $me->id)->where('unread', true)->count();
-    $others = $platform ? 0 : $me->farms()->count();
+    $answers = $platform ? 0 : \App\Models\Ticket::where('farm_id', $at->id())->where('user_id', $me->id)->where('unread', true)->count();
+    $others = $platform ? collect() : $me->farms()->orderBy('farms.id')->get()->where('id', '!=', $at->id());
 @endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="csrf" content="{{ csrf_token() }}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="csrf" content="{{ csrf_token() }}">@unless($platform)<meta name="farm" content="{{ $at->id() }}">@endunless
 <title>@yield('title') - {{ config('farm.brand') }}</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
@@ -36,7 +36,7 @@
 @foreach($nav as $name => [$glyph, $links])<a href="{{ $links[0][0] }}" data-section="{{ $name }}" @class(['on' => $name === $here])>{{ icon($glyph, 22) }}<span>{{ $name }}</span></a>@endforeach
 </nav>
 <nav class="panel" aria-label="Menu">
-<p class="farm">{{ $platform ? config('farm.brand').' administration' : $at->farm->name }}</p>
+@if($others->isNotEmpty())<details class="farms"><summary aria-label="{{ $at->farm->name }}. Change farm">{{ $at->farm->name }}</summary>@foreach($others as $o)<form method="post" action="/admin/farms/{{ $o->id }}/open" data-any>@csrf<button>{{ icon('home', 16) }} {{ $o->name }}</button></form>@endforeach<a href="/admin/farms">All your farms</a></details>@else<p class="farm">{{ $platform ? config('farm.brand').' administration' : $at->farm->name }}</p>@endif
 @foreach($nav as $name => [$glyph, $links])
 <div class="group @if($name === $here) on @endif" data-group="{{ $name }}"><h2>{{ $name }}</h2>
 @foreach($links as [$url, $text, $area, $ic])<a class="nav" href="{{ $url }}" @if($url === $match) aria-current="page" @endif>{{ icon($ic, 18) }}<span>{{ $text }}</span>@if($url === '/admin/support' && $answers)<b class="dot">{{ $answers }}</b>@endif</a>@endforeach
@@ -44,7 +44,6 @@
 @endforeach
 <div class="signout">
 @if($waiting)<a class="small" href="/admin/start#more">{{ $waiting }} more tools for later</a>@endif
-@if($others > 1)<a class="small" href="{{ \App\Support\Instance::central('/choose') }}">Change farm</a>@endif
 @if(! $platform && $me->is_super && ! \App\Support\Instance::on())<a class="small" href="/platform">Administration</a>@endif
 <form method="post" action="/logout">@csrf<button class="btn sm alt">{{ icon('logout', 16) }} Sign out</button></form></div>
 </nav>

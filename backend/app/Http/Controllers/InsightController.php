@@ -44,6 +44,7 @@ class InsightController extends Controller
     public function write(Request $request, InsightReporter $writer)
     {
         $theme = $request->validate(['theme' => ['required', Rule::in(['all', ...array_keys(Insights::THEMES)])]])['theme'];
+        abort_if($theme === 'weather' && ! (app(Access::class)->has('weather') && app(Access::class)->has('weather.ai')), 403, 'Weather is not in your package.');
         abort_if($theme === 'money' && ! $this->at->allows('finance'), 403, 'Your role does not include money.');
         app(Access::class)->need('insight_reports');
         set_time_limit(300);
@@ -62,6 +63,10 @@ class InsightController extends Controller
     {
         $r = $this->reports()->findOrFail($id);
         $n = 0;
+        foreach ($r->body['days'] ?? [] as $d) {
+            $due = rescue(fn () => \Illuminate\Support\Carbon::createFromFormat('!Y-m-d', $d['date']), today(), false)->max(today())->min($r->created_at->copy()->addDays(12)->max(today()));
+            $n += Task::firstOrCreate(['title' => \Illuminate\Support\Str::limit($d['job'], 200)], ['instructions' => $d['why'], 'due_on' => $due])->wasRecentlyCreated ? 1 : 0;
+        }
         foreach ($r->body['plan'] ?? [] as $w) {
             $due = $r->created_at->copy()->startOfDay()->addWeeks(max(0, min(8, (int) $w['week'] - 1)))->addDays(2)->max(today());
             foreach ($w['jobs'] as $j) {

@@ -12,10 +12,13 @@ use App\Http\Controllers\StartController as Start;
 use App\Http\Controllers\StoreController as Shop;
 use App\Http\Controllers\SupportController as Support;
 use App\Http\Controllers\CommunityController as Talk;
+use App\Http\Controllers\FarmsController as Farms;
 use App\Http\Controllers\FinanceController as Finance;
 use App\Http\Controllers\GuideController as Guide;
 use App\Http\Controllers\ModuleController as Module;
+use App\Http\Controllers\PlaceController as Pin;
 use App\Http\Controllers\SiteController as Site;
+use App\Http\Controllers\WeatherController as Sky;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [Site::class, 'home']);
@@ -28,6 +31,7 @@ Route::post('pay/paynow', [Billing::class, 'paynow'])->middleware('throttle:120,
 Route::get('enter', [AuthController::class, 'arrive'])->middleware('throttle:30,1');
 Route::get('features', [Site::class, 'features']);
 Route::get('information', [Site::class, 'information']);
+Route::get('map', [Site::class, 'map'])->middleware('throttle:60,1');
 Route::get('builder', [Build::class, 'publicIndex']);
 Route::get('builder/{type}', [Build::class, 'publicShow'])->middleware('throttle:60,1');
 Route::get('tools/{key}', [Site::class, 'tool']);
@@ -134,6 +138,7 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
         Route::post('health/{id}', [Health::class, 'save'])->whereNumber('id');
     });
     Route::post('doctor/{id}/treat', [Health::class, 'treat'])->whereNumber('id')->middleware('area:production');
+    Route::get('weather', [Sky::class, 'index']);
     Route::get('insights', [Insight::class, 'index']);
     Route::post('insights', [Insight::class, 'write'])->middleware('throttle:6,1');
     Route::get('insights/{id}', [Insight::class, 'show'])->whereNumber('id');
@@ -192,6 +197,11 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
 
     Route::get('settings', [Admin::class, 'settings']);
     Route::post('settings', [Admin::class, 'saveSettings']);
+    Route::get('farms', [Farms::class, 'index']);
+    Route::post('farms', [Farms::class, 'store'])->middleware('throttle:10,1');
+    Route::post('farms/{id}/open', [Farms::class, 'open'])->whereNumber('id');
+    Route::post('place', [Pin::class, 'save']);
+    Route::get('place/find', [Pin::class, 'find'])->middleware('throttle:20,1');
     Route::post('settings/users', [Admin::class, 'addUser']);
 
     Route::prefix('finance')->middleware('area:finance')->group(function () {

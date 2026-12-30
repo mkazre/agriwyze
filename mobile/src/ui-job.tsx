@@ -21,6 +21,8 @@ export function Job({ task: t }: { task: Task }) {
     <View style={{ gap: 8, borderTopWidth: 1, borderColor: C.line, paddingTop: 12 }}>
       <Told bold about={`${t.title}. ${lines[0] ?? ''}`} cycle={t.cycle_id ?? undefined}>{t.title}</Told>
       {!!name && <T soft>{name}{t.uses?.[0] && !check ? `: ${t.uses[0].name.toLowerCase()}` : ''}</T>}
+      {!!t.when && <T soft>{t.when}</T>}
+      {t.sky && <Tag tone="plain">From the forecast</Tag>}
       {how && lines.map(x => <T key={x}>{x}</T>)}
       <Row>
         <Tag mid tone={t.due_on < now ? 'critical' : t.due_on === now ? 'warning' : 'plain'}>{t.due_on < now ? `Late: ${day(t.due_on)}` : t.due_on === now ? 'Today' : day(t.due_on)}</Tag>

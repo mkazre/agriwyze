@@ -22,6 +22,18 @@ Artisan::command('agriwyze:daily', function (Billing $billing, Books $books, Sto
     }
 })->purpose('Renewal reminders, income earned, repeating invoices and unpaid orders');
 
+// Keeps the weather fresh and the jobs in line with it, also for people who only look at their phone. Calls are spread out.
+Artisan::command('agriwyze:weather', function () {
+    $keys = \App\Models\Farm::whereNotNull('weather_key')->distinct()->pluck('weather_key');
+    foreach ($keys as $i => $key) {
+        \App\Models\WeatherPoint::firstOrCreate(['key' => $key]);
+        \App\Jobs\FetchWeather::dispatch($key)->delay(now()->addSeconds($i % 1200));
+    }
+    \App\Services\Weather\Weather::forgetOld();
+    $this->info($keys->count().' places');
+})->purpose('Asks for new forecasts');
+
+Schedule::command('agriwyze:weather')->cron('17 */3 * * *')->withoutOverlapping();
 Schedule::command('agriwyze:daily')->dailyAt('04:30')->withoutOverlapping();
 
 Artisan::command('agriwyze:admin {email}', function (string $email) {

@@ -47,7 +47,7 @@ class StartController extends Controller
         $same = $at->farm->onboarded_at && $at->farm->experience === $d['experience'] && $at->farm->purpose === $d['purpose'];
         $at->farm->update(['purpose' => $d['purpose'], 'experience' => $d['experience'], 'region' => $d['region'], 'zone' => \App\Support\Place::zone($d['region']) ?? $at->farm->zone, 'hectares' => $d['hectares'] ?? $at->farm->hectares, 'enterprises' => isset($d['enterprises']) ? array_values($d['enterprises']) : $at->farm->enterprises, 'onboarded_at' => now()]);
         // Correcting the district later must not take opened tools away again.
-        $same || $user->forceFill(['level' => $d['experience'] === 'experienced' ? ($d['purpose'] === 'home' ? 2 : 3) : 1])->save();
+        $same || $at->remember($user, ['level' => $d['experience'] === 'experienced' ? ($d['purpose'] === 'home' ? 2 : 3) : 1]);
         foreach ($d['enterprises'] ?? [] as $type) {
             $n = (float) ($d['running'][$type] ?? 0);
             $def = config("enterprises.types.$type");

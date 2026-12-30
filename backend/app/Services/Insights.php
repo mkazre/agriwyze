@@ -14,13 +14,13 @@ use App\Support\Place;
  */
 class Insights
 {
-    public const THEMES = ['money' => ['Money', 'wallet'], 'growth' => ['Growth', 'up'], 'harvest' => ['Harvest', 'wheat'], 'losses' => ['Losses', 'alert'], 'health' => ['Health', 'drop'], 'season' => ['Time of year', 'calendar'], 'place' => ['Your area', 'flag']];
+    public const THEMES = ['money' => ['Money', 'wallet'], 'growth' => ['Growth', 'up'], 'harvest' => ['Harvest', 'wheat'], 'losses' => ['Losses', 'alert'], 'health' => ['Health', 'drop'], 'weather' => ['Weather', 'rain'], 'season' => ['Time of year', 'calendar'], 'place' => ['Your area', 'flag']];
 
     private const RANK = ['critical' => 0, 'warning' => 1, 'good' => 2, 'info' => 3];
 
     private array $out = [];
 
-    public function __construct(private CycleMetrics $metrics, private Reports $reports, private Programme $programme, private CurrentFarm $at) {}
+    public function __construct(private CycleMetrics $metrics, private Reports $reports, private Programme $programme, private CurrentFarm $at, private Weather\Weather $weather, private Weather\Advice $sky) {}
 
     private function add(string $theme, string $level, string $title, string $why, string $do, string $url, ?string $link = null): void
     {
@@ -39,6 +39,7 @@ class Insights
             $this->money();
         }
         $this->health($cycles);
+        $this->weather($finance);
         $this->season($cycles);
         $this->place($cycles);
         usort($this->out, fn ($a, $b) => self::RANK[$a['level']] <=> self::RANK[$b['level']]);
@@ -212,6 +213,29 @@ class Insights
         }
     }
 
+    /** The days ahead, the rain so far, and what both mean for the harvest. */
+    private function weather(bool $finance): void
+    {
+        foreach ($this->sky->insights() as $x) {
+            $this->add('weather', $x['level'], $x['title'], $x['why'], $x['do'], '/admin/weather', 'See the weather');
+        }
+        $h = $this->weather->history();
+        if (! $h) {
+            return;
+        }
+        $s = $h->soFar();
+        if ($s['usual'] >= 100 && ($s['percent'] < 75 || $s['percent'] > 135)) {
+            $dry = $s['percent'] < 75;
+            $this->add('weather', $dry ? 'warning' : 'info', 'Rain this season is '.$s['percent'].'% of normal', round($s['mm']).' mm fell up to '.$s['to']->format('j M').'. The usual is '.round($s['usual']).' mm.', $dry ? 'Save water, mulch, and buy hay or feed now, before prices rise.' : 'Keep drains open, and check for leaf disease, worms and foot rot more often.', '/admin/weather#season', 'See the season');
+        }
+        foreach ($this->sky->outlook() as $x) {
+            if ($x['share'] < $x['full'] * 0.8) {
+                $lost = $x['full'] - $x['share'];
+                $this->add('harvest', $x['share'] < $x['full'] * 0.5 ? 'critical' : 'warning', "On rain alone, {$x['cycle']->name} may give ".number_format($x['share']).' kg', 'A full harvest is '.number_format($x['full']).' kg. In a bad year it would be '.number_format($x['bad']).' kg.'.($finance && $x['price'] ? ' The gap is worth about '.money($lost * $x['price']).'.' : ''), 'If you have water, use it now and at flowering. If not, mulch, keep weeds out, and do not promise the full harvest to a buyer.', '/admin/weather#fields', 'See the field');
+            }
+        }
+    }
+
     private function season($cycles): void
     {
         $mine = $cycles->pluck('enterprise')->unique()->all() ?: ($this->at->farm->enterprises ?? []);
@@ -227,6 +251,9 @@ class Insights
 
     private function place($cycles): void
     {
+        if (! app(\App\Support\Access::class)->has('place')) {
+            return;
+        }
         $farm = $this->at->farm;
         $z = Place::of($farm);
         if (! $z) {

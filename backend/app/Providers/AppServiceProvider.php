@@ -13,6 +13,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(\App\Support\CurrentFarm::class);
         $this->app->scoped(\App\Support\Access::class);
+        $this->app->scoped(\App\Services\Weather\Weather::class);
     }
 
     /**

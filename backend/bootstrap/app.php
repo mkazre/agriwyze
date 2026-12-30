@@ -13,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['farm' => \App\Http\Middleware\ResolveFarm::class, 'area' => \App\Http\Middleware\AllowArea::class, 'super' => \App\Http\Middleware\SuperAdmin::class]);
+        $middleware->alias(['throttle' => \App\Http\Middleware\Throttle::class, 'farm' => \App\Http\Middleware\ResolveFarm::class, 'area' => \App\Http\Middleware\AllowArea::class, 'super' => \App\Http\Middleware\SuperAdmin::class]);
         $middleware->web(append: [\App\Http\Middleware\KnownHost::class]);
         // The address is checked before anyone is asked to sign in.
         $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: \App\Http\Middleware\KnownHost::class);

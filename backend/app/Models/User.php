@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CurrentFarm;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -19,6 +20,19 @@ class User extends Authenticatable
     public function shownName(): string
     {
         return $this->community_name ?: strtok(trim($this->name), ' ') ?: 'Farmer';
+    }
+
+    /** How much this person sees on the farm that is open. Each farm has its own. */
+    public function getLevelAttribute($own): int
+    {
+        return (int) (app(CurrentFarm::class)->member($this)?->level ?? $own ?? 1);
+    }
+
+    public function getJourneyAttribute($own): array
+    {
+        $m = app(CurrentFarm::class)->member($this);
+
+        return json_decode((string) ($m ? $m->journey : $own), true) ?: [];
     }
 
     protected function casts(): array

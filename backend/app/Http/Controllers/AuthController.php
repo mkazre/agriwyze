@@ -145,6 +145,18 @@ class AuthController extends Controller
         return redirect()->away(self::pass($user, $farm, $remember));
     }
 
+    /** From one of a person's farms to another, without signing out of the first. */
+    public static function change(Request $request, User $user, Farm $farm)
+    {
+        if (! Instance::on()) {
+            $request->session()->put('farm_id', $farm->id);
+
+            return redirect('/admin');
+        }
+
+        return redirect()->away(self::pass($user, $farm, false));
+    }
+
     private static function pass(User $user, Farm $farm, bool $remember): string
     {
         $token = Str::random(48);

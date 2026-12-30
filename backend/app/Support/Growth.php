@@ -36,6 +36,9 @@ class Growth
     /** What today's record should look like, for one-tap filling and to spot trouble. */
     public static function today(Cycle $c, int $alive): array
     {
+        if (! app(Access::class)->has('growth')) {
+            return [];
+        }
         $age = $c->age();
         $fields = $c->definition()['fields'] ?? [];
         $out = [];

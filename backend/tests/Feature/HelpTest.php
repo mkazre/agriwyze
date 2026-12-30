@@ -132,7 +132,8 @@ class HelpTest extends TestCase
     public function test_the_app_grows_with_the_farmer_one_tool_at_a_time(): void
     {
         [$user, $farm] = $this->farm('new@example.test');
-        $user->forceFill(['level' => 1])->save();
+        $this->use($farm);
+        app(\App\Support\CurrentFarm::class)->remember($user, ['level' => 1]);
         $this->actingAs($user)->get('/admin')->assertOk()->assertDontSee('href="/admin/m/recipes"', false)->assertSee('more tools for later');
         $this->post('/admin/cycles', ['enterprise' => 'broilers', 'name' => 'B', 'quantity' => 50, 'started_on' => today()->subDays(9)->toDateString()]);
         $this->use($farm);
@@ -204,7 +205,8 @@ class HelpTest extends TestCase
         $this->assertContains('/admin/store', $boot['shown']);
         $this->assertNotContains('/admin/devices', $boot['shown']);
         // Correcting the district later keeps the opened level and the list of what they farm.
-        $user->forceFill(['level' => 2])->save();
+        $this->use($farm);
+        app(\App\Support\CurrentFarm::class)->remember($user, ['level' => 2]);
         $this->postJson('/api/v1/welcome', ['purpose' => 'home', 'experience' => 'new', 'region' => 'Nyanga'], $h)->assertOk();
         $this->assertSame(2, $user->fresh()->level);
         $this->assertSame(['broilers'], $farm->fresh()->enterprises);

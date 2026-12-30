@@ -15,6 +15,12 @@ class Community extends Model
         return $this->belongsToMany(User::class)->withPivot('moderator', 'banned')->withTimestamps();
     }
 
+    /** The farms this is followed on, and by whom. */
+    public function farms()
+    {
+        return $this->belongsToMany(Farm::class)->withPivot('user_id');
+    }
+
     public function posts()
     {
         return $this->hasMany(Post::class);
