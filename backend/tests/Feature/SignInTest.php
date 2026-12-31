@@ -87,7 +87,7 @@ class SignInTest extends TestCase
 
     public function test_signing_up_makes_an_instance_with_a_trial_and_starts_the_questions(): void
     {
-        $this->post('/register', ['name' => 'Rudo', 'farm' => 'Green Acres', 'email' => 'rudo@example.test', 'password' => 'password123', 'purpose' => 'home', 'experience' => 'new', 'package' => 'home'])->assertRedirect('/admin');
+        $this->post('/register', ['name' => 'Rudo', 'farm' => 'Green Acres', 'email' => 'rudo@example.test', 'password' => 'password123', 'purpose' => 'home', 'experience' => 'new', 'package' => 'home', 'terms' => '1'])->assertRedirect('/admin');
         $farm = Farm::where('subdomain', 'green-acres')->firstOrFail();
         $this->assertSame('trial', $farm->subscription->state());
         $this->get('/admin')->assertRedirect('/admin/welcome');
@@ -99,7 +99,7 @@ class SignInTest extends TestCase
         $this->assertSame(1, User::first()->fresh()->level);
         // A second farm with the same name gets its own address.
         $this->post('/logout');
-        $this->post('/register', ['name' => 'T', 'farm' => 'Green Acres', 'email' => 't@example.test', 'password' => 'password123'])->assertRedirect();
+        $this->post('/register', ['name' => 'T', 'farm' => 'Green Acres', 'email' => 't@example.test', 'password' => 'password123', 'terms' => '1'])->assertRedirect();
         $this->assertNotNull(Farm::where('subdomain', 'green-acres-2')->first());
     }
 }

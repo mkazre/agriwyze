@@ -243,7 +243,7 @@ class PlatformTest extends TestCase
         $this->assertTrue($scan->result['notifiable'], 'Foot-and-mouth among the alternatives must escalate.');
         $this->assertSame('emergency', $scan->result['urgency']);
         $this->assertSame(1, Alert::count());
-        $this->assertSame('image/jpeg', $fake->seen[0]['source']['mediaType']);
+        $this->assertSame('image/webp', $fake->seen[0]['source']['mediaType']);
         $this->actingAs($user)->get("/admin/doctor/{$scan->id}")->assertOk()->assertSee('Mouth ulcer');
         $this->get("/admin/doctor/{$scan->id}/photo/0")->assertOk();
     }

@@ -31,7 +31,7 @@ class AuthController extends Controller
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($d) {
             $user = User::create(['name' => $d['name'], 'email' => strtolower($d['email']), 'password' => $d['password']]);
-            $user->forceFill(['level' => ($d['experience'] ?? 'new') === 'experienced' ? 3 : 1])->save();
+            $user->forceFill(['level' => ($d['experience'] ?? 'new') === 'experienced' ? 3 : 1, 'terms_at' => now()])->save();
             $farm = app(FarmSetup::class)->create($user, ['name' => $d['farm'], 'region' => $d['region'] ?? null, 'purpose' => $d['purpose'] ?? 'both', 'experience' => $d['experience'] ?? 'new'] + (! in_array($d['timezone'] ?? '', timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true) ? [] : ['timezone' => $d['timezone']]), isset($d['package']) ? Package::where('slug', $d['package'])->first() : null);
 
             return [$user, $farm];
@@ -78,6 +78,8 @@ class AuthController extends Controller
         if (! $row || ! hash_equals($row->hash, hash_hmac('sha256', preg_replace('/\D/', '', $code), config('app.key'))) || LoginToken::whereKey($row->id)->delete() !== 1) {
             throw ValidationException::withMessages(['code' => 'That code is wrong or has expired. Ask for a new one.']);
         }
+        // Only someone who reads this address has the code.
+        \App\Services\Confirm::done($user);
 
         return $user;
     }
@@ -98,6 +100,14 @@ class AuthController extends Controller
     private static function enter(Request $request, User $user, bool $remember = false)
     {
         $here = $request->attributes->get('farm');
+        if (! $user->is_super && $user->farms()->doesntExist()) {
+            Auth::login($user, $remember);
+            $request->session()->regenerate();
+            // They only buy.
+            $to = (string) $request->session()->pull('url.intended');
+
+            return redirect(preg_match('~^(https?://[^/]+)?(/(market|buyer)(/|$).*)~', $to, $m) ? $m[2] : '/market');
+        }
         if (! Instance::on() || ($here && $user->farms()->whereKey($here->id)->exists())) {
             Auth::login($user, $remember);
             $request->session()->regenerate();
@@ -136,13 +146,15 @@ class AuthController extends Controller
 
             return redirect('/admin');
         }
+        // Where they wanted to go is taken along to the other address.
+        $to = preg_match('~^(?:https?://[^/]+)?(/(?:market|buyer)(?:/|$).*)~', (string) $request->session()->get('url.intended'), $m) ? $m[1] : '';
         // No sign-in is left behind on the main address, or signing out of the farm would not last.
         if (! $user->is_super && Auth::check()) {
             Auth::logout();
             $request->session()->invalidate();
         }
 
-        return redirect()->away(self::pass($user, $farm, $remember));
+        return redirect()->away(self::pass($user, $farm, $remember).($to ? '&to='.rawurlencode($to) : ''));
     }
 
     /** From one of a person's farms to another, without signing out of the first. */
@@ -188,7 +200,9 @@ class AuthController extends Controller
         Auth::login($row->user, $row->remember);
         $request->session()->regenerate();
 
-        return redirect('/admin')->withHeaders(['Referrer-Policy' => 'no-referrer']);
+        $to = preg_match('~^/(market|buyer)(/[\w/-]*)?$~', (string) $request->query('to')) ? $request->query('to') : '/admin';
+
+        return redirect($to)->withHeaders(['Referrer-Policy' => 'no-referrer']);
     }
 
     public function form(Request $request)
@@ -203,7 +217,8 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        [$user] = self::join($request->validate(self::rules()));
+        [$user] = self::join($request->validate(self::rules() + ['terms' => 'accepted'], ['terms.accepted' => 'Tick the box to agree to the terms and the privacy policy.']));
+        \App\Services\Confirm::send($user);
 
         return self::enter($request, $user);
     }

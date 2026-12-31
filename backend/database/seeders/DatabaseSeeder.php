@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
         $user = User::create(['name' => 'Demo Farmer', 'email' => 'demo@farm.test', 'password' => 'demo-farm-2026']);
-        $user->forceFill(['level' => 3])->save();
+        $user->forceFill(['level' => 3, 'email_verified_at' => now()])->save();
         $setup->create($user, ['name' => 'Demo Farm', 'region' => 'Mashonaland East', 'hectares' => 12, 'onboarded_at' => now()], \App\Models\Package::where('slug', 'enterprise')->first());
         $id = fn (string $code) => Account::where('code', $code)->value('id');
         $day = fn (int $ago) => today()->subDays($ago)->toDateString();

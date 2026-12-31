@@ -21,6 +21,10 @@ class ResolveFarm
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
+        // Someone who only buys has no farm: their place is the market.
+        if (! $request->is('api/*') && ! $request->attributes->get('phone') && ! $user->is_super && $user->farms()->doesntExist()) {
+            return redirect('/buyer');
+        }
         $farms = $user->farms();
         // A page opened for the phone app has no browser behind it: the app says which farm it is for.
         $web = $request->hasSession() && ! $request->attributes->get('phone');

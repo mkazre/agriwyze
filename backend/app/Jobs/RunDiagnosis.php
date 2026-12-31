@@ -42,6 +42,9 @@ class RunDiagnosis implements ShouldQueue
                 return;
             }
             $d->update(['status' => 'done', 'result' => $result, 'error' => null]);
+            if ($d->user_id && $result['urgency'] !== 'emergency') {
+                \App\Services\Notify::send([$d->user_id], 'doctor', 'Your scan is ready: '.$result['diagnosis'], $result['image_quality'] === 'retake' ? 'The photo was not clear enough. Please take another.' : null, "/admin/doctor/{$d->id}", $current->farm, false, "scan|{$d->id}");
+            }
             if ($result['urgency'] === 'emergency') {
                 Alert::create(['cycle_id' => $d->cycle_id, 'level' => 'critical', 'title' => "Doctor: possible {$result['diagnosis']}",
                     'body' => $result['notifiable'] ? 'This may be a reportable disease. Do not move or sell. Call the state veterinary or plant health office now.' : 'Act now and call a vet or agronomist.']);

@@ -1,0 +1,8 @@
+@extends('layouts.admin')
+@section('title', "Market order {$o->number}")
+@section('body')
+<div class="cols"><div class="card"><ul class="list"><li><span>What</span><strong>{{ units($o->quantity, $l->unit) }}: {{ $l->title }}</strong></li><li><span>State</span><span class="tag {{ $o->tone() }}">{{ $o::STATUS[$o->status] }}</span></li><li><span>Total</span><strong>{{ money($o->total()) }}</strong></li><li><span>Paid, says the farm</span><strong>{{ money($o->paid) }}</strong></li>@if($o->paid_said_at)<li><span>Paid, says the buyer</span><strong>{{ $o->paid_said_at->format('j M Y') }} {{ $o->paid_ref }}</strong></li>@endif<li><span>Farm</span><strong>{{ $o->farm->name }}, {{ $o->farm->market['phone'] ?? '' }}</strong></li><li><span>Buyer</span><strong>{{ $o->name }}, {{ $o->phone }}</strong></li></ul></div>
+<div class="stack">@if($o->problem)<div class="card"><h2>The problem</h2><p>{{ $o->problem }}</p><form method="post" action="/platform/market/solved/{{ $o->id }}">@csrf<button class="btn">Solved</button></form></div>@endif
+@foreach($o->reviews as $r)<div class="card"><h2>{{ $r->of_farm ? 'The buyer about the farm' : 'The farm about the buyer' }}</h2><p>@include('parts.stars', ['n' => $r->stars]) {{ $r->body }}</p><form method="post" action="/platform/market/review/{{ $r->id }}">@csrf<button class="btn sm alt">{{ $r->hidden ? 'Show it again' : 'Hide it' }}</button></form></div>@endforeach
+<div class="card"><h2>This buyer</h2><form method="post" action="/platform/market/bar/{{ $o->buyer_id }}" data-confirm="Are you sure?">@csrf<button class="btn sm red">{{ $b?->barred_at ? 'Let this person order again' : 'Stop this person from ordering' }}</button></form></div></div></div>
+@endsection

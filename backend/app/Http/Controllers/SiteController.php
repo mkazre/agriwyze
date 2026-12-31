@@ -51,6 +51,15 @@ class SiteController extends Controller
         return redirect($request->user() ? $page['open'].($one && preg_match('/^[a-z0-9_-]+$/', $one) ? "/$one" : '') : $page['path']);
     }
 
+    /** Our own text, unless the super admin has typed another one. */
+    public function legal(string $what)
+    {
+        $own = PlatformSetting::get("legal_$what");
+        $text = strtr($own ?: file_get_contents(resource_path("legal/$what.md")), ['{brand}' => config('farm.brand'), '{company}' => PlatformSetting::get('company') ?: config('farm.brand')]);
+
+        return view('site.legal', ['what' => $what, 'title' => $what === 'privacy' ? 'Privacy policy' : 'Terms of use', 'date' => $own ? PlatformSetting::get("legal_{$what}_at") : '31 December 2026', 'html' => \Illuminate\Support\Str::markdown($text, ['html_input' => 'strip', 'allow_unsafe_links' => false])]);
+    }
+
     public function contact(Request $request)
     {
         return view('site.contact', ['set' => PlatformSetting::site(), 'about' => $request->string('about')->limit(80)->value()]);
@@ -65,6 +74,7 @@ class SiteController extends Controller
             return $thanks;
         }
         $m = Lead::create(['name' => $d['name'], 'contact' => $d['contact'], 'farming' => $d['about'] ?? null, 'message' => $d['message']]);
+        \App\Services\Notify::team('New message from the website', "{$m->name}: {$m->message}", '/platform/messages');
         if ($to = PlatformSetting::get('email')) {
             Mail::to($to)->queue(new Notice('New message from the website', ["From {$m->name}, {$m->contact}.", ...($m->farming ? ["About: {$m->farming}."] : []), $m->message], Instance::central('/platform/messages'), 'Open the messages'));
         }

@@ -7,9 +7,9 @@ use App\Models\Community;
 use App\Models\Post;
 use App\Models\User;
 use App\Support\CurrentFarm;
+use App\Support\Shelf;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -23,7 +23,7 @@ class Forum
 
     public static function postRules(): array
     {
-        return ['kind' => 'required|in:'.implode(',', array_keys(Post::KINDS)), 'body' => 'required|string|max:5000', 'photos' => 'nullable|array|max:4', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=8000,max_height=8000'];
+        return ['kind' => 'required|in:'.implode(',', array_keys(Post::KINDS)), 'body' => 'required|string|max:5000', 'photos' => 'nullable|array|max:4', 'photos.*' => Shelf::RULE];
     }
 
     public function join(Community $c, User $u): void
@@ -80,45 +80,30 @@ class Forum
         $access = app(\App\Support\Access::class);
         if (app(\App\Support\CurrentFarm::class)->id()) {
             $access->need('posts');
-            $access->need('storage_mb', collect($photos)->sum(fn ($f) => $f->getSize()) / 1048576);
+            $access->need('storage_mb', count($photos) * 0.2);
         }
 
-        return Post::create(['community_id' => $c->id, 'user_id' => $u->id, 'client_uuid' => $uuid, 'kind' => $kind, 'body' => $body, 'photos' => array_map(self::storePhoto(...), array_values($photos))]);
+        $post = Post::create(['community_id' => $c->id, 'user_id' => $u->id, 'client_uuid' => $uuid, 'kind' => $kind, 'body' => $body, 'photos' => array_map(self::storePhoto(...), array_values($photos))]);
+        Notify::send($c->members()->wherePivot('banned', false)->pluck('users.id')->reject(fn ($id) => $id === $u->id), 'posts', "{$u->shownName()} posted in {$c->name}", $body, "/admin/community/post/{$post->id}", null, false, "post|{$post->id}");
+
+        return $post;
     }
 
-    /** Redraws the picture, which drops the GPS position and other details phones hide in photos. */
     public static function storePhoto(UploadedFile $file): string
     {
-        ini_set('memory_limit', '256M');
-        $size = getimagesize($file->getRealPath());
-        // A small file can unpack into a huge picture, so check before opening it.
-        $img = $size && $size[0] * $size[1] <= 25_000_000 ? @imagecreatefromstring($file->get()) : false;
-        if (! $img) {
-            throw ValidationException::withMessages(['photos' => 'That photo could not be read. Try a smaller JPG or PNG.']);
-        }
-        $turn = $size[2] === IMAGETYPE_JPEG ? (@exif_read_data($file->getRealPath())['Orientation'] ?? 1) : 1;
-        if ($angle = [3 => 180, 6 => 270, 8 => 90][$turn] ?? 0) {
-            $img = imagerotate($img, $angle, 0);
-        }
-        $w = imagesx($img);
-        if (max($w, imagesy($img)) > 1600) {
-            $img = imagescale($img, (int) round($w * 1600 / max($w, imagesy($img))));
-        }
-        ob_start();
-        imagejpeg($img, null, 82);
-        $path = 'community/'.Str::random(40).'.jpg';
-        $jpeg = ob_get_clean();
-        Storage::put($path, $jpeg);
-        app(\App\Support\CurrentFarm::class)->farm?->increment('storage_bytes', strlen($jpeg));
-
-        return $path;
+        return Shelf::photo($file, 'community');
     }
 
     public function comment(Post $p, User $u, string $body): Comment
     {
         $this->mustTakePart($p->community, $u);
 
-        return $p->comments()->create(['user_id' => $u->id, 'body' => $body]);
+        $c = $p->comments()->create(['user_id' => $u->id, 'body' => $body]);
+        // The writer, and everyone who joined in. Not people who have blocked this person.
+        $to = $p->comments()->distinct()->pluck('user_id')->push($p->user_id)->unique()->diff([$u->id])->diff(DB::table('user_blocks')->where('blocked_id', $u->id)->pluck('user_id'));
+        Notify::send($to, 'community', "{$u->shownName()} answered in {$p->community->name}", $body, "/admin/community/post/{$p->id}", null, false, "comment|{$c->id}");
+
+        return $c;
     }
 
     public function report(string $target, int $id, User $u, string $reason): void
@@ -146,7 +131,7 @@ class Forum
             abort_unless($item->user_id === $u->id, 403);
             $photos = $item instanceof Post ? ($item->photos ?? []) : [];
             $item->delete();
-            Storage::delete($photos);
+            Shelf::delete($photos);
 
             return;
         }

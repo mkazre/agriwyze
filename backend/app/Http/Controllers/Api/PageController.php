@@ -180,7 +180,7 @@ class PageController extends Controller
         // A farm's own address (its name before our domain) leads to the same pages.
         $known = $host === null || $host === $outer->getHost() || $host === config('farm.domain') || str_ends_with($host, '.'.config('farm.domain'));
 
-        return $known && preg_match('~^/(admin|platform|pay)(/|$)~', $parts['path'] ?? '') === 1;
+        return $known && preg_match('~^/(admin|platform|pay|market|buyer)(/|$)~', $parts['path'] ?? '') === 1;
     }
 
     /** Only pages behind the sign-in, and the payment page they lead to. */

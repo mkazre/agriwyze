@@ -6,6 +6,7 @@
     "@expo-google-fonts/manrope": "^0.4.3",
     "eslint-config-expo": "~58.0.4",
     "expo": "~58.1.5",
+    "expo-audio": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-document-picker": "~58.0.5",

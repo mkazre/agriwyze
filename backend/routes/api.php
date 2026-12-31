@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('login', [A::class, 'login']);
     Route::post('register', [A::class, 'register']);
+    Route::post('register/buyer', [A::class, 'registerBuyer']);
     Route::post('login/code', [A::class, 'loginCode']);
     Route::post('login/check', [A::class, 'loginCheck']);
 });
@@ -28,6 +29,9 @@ Route::post('ingest/{id}', [A::class, 'ingest'])->whereNumber('id')->middleware(
 // Every page of the website, for the phone. The farm, role and package are checked by the page's own route.
 Route::middleware(['auth:sanctum', 'throttle:240,1'])->group(function () {
     Route::get('me', [A::class, 'me']);
+    Route::get('bells', [\App\Http\Controllers\BellController::class, 'count']);
+    Route::post('push/devices', [\App\Http\Controllers\BellController::class, 'add']);
+    Route::delete('push/devices', [\App\Http\Controllers\BellController::class, 'remove']);
     Route::get('menu', [Page::class, 'menu']);
     Route::get('page', [Page::class, 'show']);
     Route::post('page', [Page::class, 'send']);

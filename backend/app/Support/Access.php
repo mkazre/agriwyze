@@ -69,6 +69,9 @@ class Access
             $key === 'posts' => Post::whereIn('user_id', $this->current->farm->users()->pluck('users.id'))->where('created_at', '>=', $month)->count(),
             $key === 'cash_entries' => JournalEntry::where('memo_kind', 'cash')->where('created_at', '>=', $month)->count(),
             $key === 'tickets' => \App\Models\Ticket::where('farm_id', $this->current->id())->where('created_at', '>=', $month)->count(),
+            $key === 'wa_messages' => \Illuminate\Support\Facades\DB::table('wa_messages')->where('farm_id', $this->current->id())->where('way', 'out')->where('created_at', '>=', $month)->count(),
+            $key === 'pools' => \App\Models\Pool::where('farm_id', $this->current->id())->whereIn('status', ['open', 'set'])->count(),
+            $key === 'listings' => \App\Models\Listing::where('status', 'live')->count(),
             $key === 'pins' => \App\Models\Plot::whereNotNull('latitude')->count(),
             $key === 'orders' => Order::where('farm_id', $this->current->id())->where('status', '!=', 'cancelled')->where('created_at', '>=', $month)->count(),
             default => 0,
@@ -142,7 +145,7 @@ class Access
         [$known, $needs] = Catalog::forRequest($request);
         $state = $this->state();
         // Paying and asking us for help stay open whatever the state.
-        $open = $request->is('admin/billing*', 'admin/support*', 'api/v1/support*', 'logout', 'api/v1/logout', 'admin/journey', 'api/v1/journey', 'admin/farms*', 'api/v1/farms');
+        $open = $request->is('admin/billing*', 'admin/support*', 'api/v1/support*', 'logout', 'api/v1/logout', 'admin/journey', 'api/v1/journey', 'admin/farms*', 'api/v1/farms', 'admin/notifications', 'admin/bell/*');
         if ($state === 'suspended' && ! $open) {
             throw new Locked(null, 'suspended', 'This account is paused. '.($this->subscription()->suspended_reason ?: 'Please contact us.'));
         }

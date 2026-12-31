@@ -104,6 +104,8 @@ class Billing
             return $c;
         });
         if ($done && $done->user) {
+            Notify::send($done->user, 'money', 'Payment received: $'.$this->fmt($done->amount), $done->description, $done->purpose === 'order' ? '/admin/store/orders' : '/admin/billing', $done->farm, false, "paid|{$done->id}");
+            Notify::team('Payment received: $'.$this->fmt($done->amount), $done->description, '/platform/payments');
             Mail::to($done->user->email)->queue(new Notice('Payment received', ["We received \${$this->fmt($done->amount)} for {$done->description}.", "Reference: {$done->reference}."], $done->farm ? Instance::url($done->farm, $done->purpose === 'order' ? '/admin/store/orders' : '/admin/billing') : null, 'Open'));
         }
     }
@@ -184,6 +186,7 @@ class Billing
             $s->update(['last_notice' => $key]);
             $what = $s->period_end ? "{$s->package->name} package" : 'free trial';
             foreach ($s->farm->users->where('pivot.role', 'owner') as $u) {
+                Notify::send($u, 'money', $stage === 'ended' ? "Your {$what} has ended" : "Your {$what} ends on {$end->format('j F')}", 'You can still read your records. Renew to add new ones.', '/admin/billing', $s->farm, false, "sub|{$s->id}|{$key}");
                 Mail::to($u->email)->queue(new Notice($stage === 'ended' ? "Your {$what} has ended" : "Your {$what} ends on {$end->format('j F')}", ["{$s->farm->name}: ".($stage === 'ended' ? 'you can still read all your records. Renew to add new ones.' : 'renew now so nothing is interrupted.')], Instance::url($s->farm, '/admin/billing'), 'Open billing'));
             }
         }

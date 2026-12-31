@@ -13,6 +13,7 @@ use App\Services\Reports;
 use App\Services\Stock;
 use App\Support\Access;
 use App\Support\CurrentFarm;
+use App\Support\Shelf;
 use App\Support\Tools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -228,19 +229,17 @@ class AdminController extends Controller
         return [
             'subject' => 'required|in:plant,animal', 'species' => 'required|string|max:80', 'symptoms' => 'nullable|string|max:3000',
             'cycle_id' => ['nullable', CurrentFarm::owns(Cycle::class)], 'animal_id' => ['nullable', CurrentFarm::owns(Models\Animal::class)], 'previous_id' => ['nullable', CurrentFarm::owns(Diagnosis::class)],
-            'photos' => 'required|array|min:1|max:4', 'photos.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=8000,max_height=8000',
+            'photos' => 'required|array|min:1|max:4', 'photos.*' => 'required|'.Shelf::RULE,
         ];
     }
 
     public static function startScan(Request $request, array $data, ?string $uuid = null): Diagnosis
     {
-        $size = (int) collect($request->file('photos'))->sum(fn ($f) => $f->getSize());
         app(Access::class)->need('scans');
-        app(Access::class)->need('storage_mb', $size / 1048576);
+        app(Access::class)->need('storage_mb', count($request->file('photos')) * 0.4);
         $folder = 'scans/'.app(CurrentFarm::class)->id();
-        $images = array_map(fn ($p) => $p->store($folder), $request->file('photos'));
+        $images = array_map(fn ($p) => Shelf::photo($p, $folder, 'doctor'), $request->file('photos'));
         $scan = Diagnosis::create(collect($data)->except('photos')->all() + ['images' => $images, 'user_id' => auth()->id(), 'client_uuid' => $uuid, 'status' => 'queued']);
-        app(CurrentFarm::class)->farm->increment('storage_bytes', $size);
         RunDiagnosis::dispatch($scan->farm_id, $scan->id);
 
         return $scan;
@@ -264,7 +263,7 @@ class AdminController extends Controller
     {
         $path = Diagnosis::findOrFail($id)->images[$n] ?? abort(404);
 
-        return Storage::response($path, null, ['Cache-Control' => 'private, max-age=86400']);
+        return Shelf::show($path, cache: 'private, max-age=86400');
     }
 
     public function reviewScan(Request $request, int $id)
@@ -485,6 +484,7 @@ class AdminController extends Controller
         app(Access::class)->need('users');
         $user = Models\User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
         $this->current->farm->users()->attach($user->id, ['role' => $data['role'], 'level' => in_array($data['role'], ['accountant', 'vet'], true) ? 3 : $request->user()->level]);
+        \App\Services\Confirm::send($user);
 
         return back()->with('ok', "{$user->name} can now sign in.");
     }

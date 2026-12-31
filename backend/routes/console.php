@@ -98,6 +98,29 @@ Artisan::command('agriwyze:restore {name} {--key=}', function (string $name, \Ap
     return 0;
 })->purpose('Puts a copy of the database back');
 
+Artisan::command('agriwyze:files', function () {
+    try {
+        [$sent, $cleared] = \App\Support\Shelf::move();
+        \App\Models\PlatformSetting::where('key', 'attention.photos')->delete();
+        $this->info("{$sent} sent, {$cleared} cleared here");
+    } catch (Throwable $e) {
+        report($e);
+        \App\Models\PlatformSetting::put('attention.photos', 'Photos are waiting on this server. '.\Illuminate\Support\Str::limit($e->getMessage(), 200).' Check Settings, Connections.');
+    }
+})->purpose('Moves new photos to the photo storage');
+Artisan::command('agriwyze:notify {--daily}', function (\App\Services\Notify $notify, \App\Services\Push $push) {
+    $this->info(($this->option('daily') ? $notify->daily() : $notify->due()).' told');
+    if (! $this->option('daily') && now()->minute % 15 === 0) {
+        rescue(fn () => $push->receipts());
+    }
+})->purpose('Notifications that are due now');
+Schedule::command('agriwyze:notify')->everyMinute()->withoutOverlapping(10);
+Schedule::command('agriwyze:notify --daily')->dailyAt('07:10')->withoutOverlapping();
+Artisan::command('agriwyze:nearby', fn (\App\Services\Nearby $n) => $this->info($n->run().' told'))->purpose('Warn farms when several around them report the same disease');
+Schedule::command('agriwyze:nearby')->cron('23 5,9,13,17 * * *')->withoutOverlapping();
+Artisan::command('agriwyze:market', fn (\App\Services\Market $market) => $this->info($market->daily().' orders closed'))->purpose('Close market orders nobody answered');
+Schedule::command('agriwyze:market')->dailyAt('06:20')->withoutOverlapping();
+Schedule::command('agriwyze:files')->everyFiveMinutes()->withoutOverlapping(15);
 Schedule::command('agriwyze:emails')->everyMinute()->withoutOverlapping(10);
 Schedule::command('agriwyze:backup')->dailyAt('00:20')->withoutOverlapping(180);
 Schedule::command('agriwyze:live')->cron('41 */3 * * *')->withoutOverlapping();

@@ -27,10 +27,10 @@ use App\Support\Hq;
 use App\Support\Instance;
 use App\Support\Journey;
 use App\Support\Postman;
+use App\Support\Shelf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
@@ -258,14 +258,14 @@ class PlatformController extends Controller
     {
         $d = $request->validate(['sku' => ['required', 'string', 'max:40', Rule::unique('products')->ignore($id)], 'name' => 'required|string|max:160', 'brand' => 'nullable|string|max:120', 'category' => ['required', Rule::in(array_keys(Product::CATEGORIES))], 'species' => 'nullable|string|max:160', 'description' => 'nullable|string|max:5000', 'pack_size' => 'required|numeric|min:0.001', 'pack_unit' => 'required|string|max:20',
             'price' => 'required|numeric|min:0.01', 'member_price' => 'nullable|numeric|min:0.01|lte:price', 'tax_rate' => 'required|numeric|between:0,100', 'fulfilment' => 'required|in:own,supplier', 'supplier_id' => 'nullable|required_if:fulfilment,supplier|exists:suppliers,id', 'supplier_stock' => 'nullable|integer|min:0', 'active_ingredient' => 'nullable|string|max:160', 'withdrawal_days' => 'required|integer|between:0,365', 'milk_egg_withdrawal_days' => 'required|integer|between:0,365',
-            'feed_key' => ['nullable', Rule::in(array_keys(config('feeding.feeds')))], 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120']);
+            'feed_key' => ['nullable', Rule::in(array_keys(config('feeding.feeds')))], 'photo' => 'nullable|'.Shelf::RULE]);
         foreach (['white_label', 'prescription', 'active'] as $f) {
             $d[$f] = $request->boolean($f);
         }
         unset($d['photo']);
         $p = $id ? Product::findOrFail($id) : new Product;
         if ($request->file('photo')) {
-            $d['image'] = $request->file('photo')->store('products');
+            $d['image'] = Shelf::photo($request->file('photo'), 'products', 'photo', 'photo');
         }
         $p->fill($d)->save();
 
@@ -307,7 +307,7 @@ class PlatformController extends Controller
 
     public function prescription(int $id)
     {
-        return Storage::download(Order::findOrFail($id)->prescription_file ?? abort(404));
+        return Shelf::show(Order::findOrFail($id)->prescription_file ?? abort(404));
     }
 
     // ---- Community and settings ---------------------------------------------------

@@ -102,6 +102,12 @@ export const Nudge = ({ small, title, why, children }: { small: string; title: s
   <View style={[s.card, { backgroundColor: C.deep, borderColor: C.deep }]}><Text style={{ color: C.lime, fontFamily: F.bold, fontSize: 14 }}>{small}</Text><Text accessibilityRole="header" style={[s.h2, { color: '#fff' }]}>{title}</Text><Text style={[s.text, { color: '#c3d2ca' }]}>{why}</Text>{children}</View>
 );
 export const go = (to: string) => router.push(to as never);
+/** The news of this farm, with the number of new ones. */
+export const Bell = ({ n }: { n: number }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={n ? `Notifications, ${n} new` : 'Notifications'} hitSlop={6} onPress={() => go('/page?url=%2Fadmin%2Fnotifications')} style={({ pressed }) => [s.badge, { width: 48, height: 48, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, opacity: pressed ? 0.6 : 1 }]}>
+    <Icon name="bell" color={C.ink} />{n > 0 && <View style={{ position: 'absolute', top: -5, right: -5, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: C.crit, alignItems: 'center', justifyContent: 'center' }}><Text maxFontSizeMultiplier={1.1} style={{ color: '#fff', fontFamily: F.bold, fontSize: 12 }}>{Math.min(n, 99)}</Text></View>}
+  </Pressable>
+);
 /** Says once, in one place, how data is used. */
 export const DataLink = () => <Pressable accessibilityRole="link" hitSlop={8} onPress={() => go('/information')}><Text style={[s.text, { color: C.leaf, fontFamily: F.bold }]}>How your data is used</Text></Pressable>;
 export const show = (k: Kpi) => k.unit === 'money' ? (Math.abs(k.value) < 1 && k.value ? `$${k.value.toFixed(3)}` : money(k.value)) : `${k.value.toLocaleString('en-US')}${k.unit === '%' ? '%' : k.unit ? ' ' + k.unit : ''}`;

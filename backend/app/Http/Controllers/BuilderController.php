@@ -105,6 +105,7 @@ class BuilderController extends Controller
     private function send(Design $design, array $d, Request $r): void
     {
         $design->update(['status' => 'requested', 'requested_at' => now(), 'phone' => $d['phone'], 'place' => $d['place'], 'message' => $d['message'] ?? null]);
+        \App\Services\Notify::team("Build request #{$design->id}", $design->name, "/platform/builds/{$design->id}");
         if ($to = PlatformSetting::get('email')) {
             Mail::to($to)->queue(new Notice("Build request #{$design->id}", [$design->name, 'From '.$r->user()->name.', '.$this->at->farm->name.'. Estimate: $'.number_format($design->estimate).'.'], Instance::central("/platform/builds/{$design->id}"), 'Open the request'));
         }
@@ -140,6 +141,7 @@ class BuilderController extends Controller
             abort_unless($this->at->allows('finance'), 403, 'Ask the owner to accept the price.');
             abort_unless($design->status === 'quoted', 422);
             $design->update(['status' => 'accepted']);
+            \App\Services\Notify::team("Quote accepted: build #{$design->id}", $design->name, "/platform/builds/{$design->id}");
             if ($to = PlatformSetting::get('email')) {
                 Mail::to($to)->queue(new Notice("Quote accepted: build #{$design->id}", [$design->name, $this->at->farm->name], Instance::central("/platform/builds/{$design->id}"), 'Open the request'));
             }
@@ -179,6 +181,7 @@ class BuilderController extends Controller
         $d->update($x + ['unread' => true]);
         $say = ['quoted' => 'Your price is ready: $'.number_format((float) $d->quote, 2), 'building' => 'Work on your project has started', 'built' => 'Your project is finished', 'declined' => 'We cannot take on this project'][$x['status']] ?? null;
         if ($say && $d->user) {
+            \App\Services\Notify::send($d->user, 'help', $say, $d->name, "/admin/designs/{$d->id}", Farm::find($d->farm_id));
             Mail::to($d->user->email)->queue(new Notice($say, array_filter([$d->name, $d->quote_note]), Instance::url(Farm::findOrFail($d->farm_id), "/admin/designs/{$d->id}"), 'Open your plan'));
         }
 

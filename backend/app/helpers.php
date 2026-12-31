@@ -10,6 +10,18 @@ function money(mixed $v): string
     return ($v < 0 ? '-' : '').'$'.number_format(abs($v), 2);
 }
 
+/** An amount without empty decimals: 12, 12.5, 1 200. */
+function qty(mixed $v): string
+{
+    return rtrim(rtrim(number_format((float) $v, 2, '.', ' '), '0'), '.');
+}
+
+/** "3 birds", "1 crate", "20 kg" */
+function units(mixed $n, string $unit): string
+{
+    return qty($n).' '.((float) $n === 1.0 || in_array($unit, ['kg', 'fish', 'head', 'sheep'], true) ? $unit : ($unit === 'box' ? 'boxes' : \Illuminate\Support\Str::plural($unit)));
+}
+
 /** A line icon as inline SVG. Unknown names, such as values saved before the icon set, show the sprout. */
 function icon(?string $name, int $size = 20): HtmlString
 {

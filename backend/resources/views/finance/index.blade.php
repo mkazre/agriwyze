@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 @section('title', 'Money')
-@section('actions')@if(app(\App\Support\Access::class)->has('sales'))<a class="btn" href="/admin/finance/invoices/sale/new">New sale</a>@endif @if(app(\App\Support\Access::class)->has('purchases'))<a class="btn alt" href="/admin/finance/invoices/purchase/new">New purchase</a>@endif @endsection
+@section('actions')@if(app(\App\Support\Access::class)->has('receipts'))<a class="btn alt" href="/admin/receipts">{{ icon('scan', 18) }} Scan a receipt</a>@endif @if(app(\App\Support\Access::class)->has('sales'))<a class="btn" href="/admin/finance/invoices/sale/new">New sale</a>@endif @if(app(\App\Support\Access::class)->has('purchases'))<a class="btn alt" href="/admin/finance/invoices/purchase/new">New purchase</a>@endif @endsection
 @section('body')
 <div class="stack"><div class="grid g4">@foreach($balances->where('group', 'cash') as $a)<a class="card stat" style="text-decoration:none;color:inherit" href="/admin/finance/reports/general-ledger?account={{ $a->id }}"><span>{{ $a->name }}</span><b>{{ money($a->balance) }}</b></a>@endforeach</div>
 <div class="grid g2"><div class="card"><h2>Money in or out {{ help('Write down money in or out. Use Owner capital for the money you have now.') }}</h2><form method="post" action="/admin/finance/cash" class="fields">@csrf

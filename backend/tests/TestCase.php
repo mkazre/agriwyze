@@ -18,7 +18,7 @@ abstract class TestCase extends BaseTestCase
     protected function farm(string $email = 'owner@example.test', string $package = 'enterprise'): array
     {
         $user = User::create(['name' => 'Owner', 'email' => $email, 'password' => 'password123']);
-        $user->forceFill(['level' => 3])->save();
+        $user->forceFill(['level' => 3, 'email_verified_at' => now()])->save();
         $farm = app(FarmSetup::class)->create($user, ['name' => "Farm of {$email}"], Package::where('slug', $package)->firstOrFail());
         $farm->update(['onboarded_at' => now()]);
 

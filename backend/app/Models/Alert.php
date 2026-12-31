@@ -6,7 +6,12 @@ class Alert extends FarmModel
 {
     protected static function booted(): void
     {
-        static::created(fn (self $a) => \App\Services\Updates::alert($a));
+        static::created(function (self $a) {
+            \App\Services\Updates::alert($a);
+            if (app(\App\Support\Access::class)->has('notify') && $a->farm) {
+                \App\Services\Notify::farm($a->farm, null, 'warnings', $a->title, $a->body, $a->cycle_id ? "/admin/cycles/{$a->cycle_id}" : '/admin', $a->level === 'critical');
+            }
+        });
     }
 
     protected $casts = ['resolved_at' => 'datetime'];

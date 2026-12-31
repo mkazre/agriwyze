@@ -48,6 +48,7 @@ class EmailsTest extends TestCase
     private function person(string $role, string $email): User
     {
         $p = User::create(['name' => ucfirst($role), 'email' => $email, 'password' => 'password123']);
+        $p->forceFill(['email_verified_at' => now()])->save();
         $this->farm->users()->attach($p->id, ['role' => $role]);
 
         return $p;

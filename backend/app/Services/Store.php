@@ -153,6 +153,9 @@ class Store
                 }
             }
             $order->update(['status' => $to] + ($tracking ? ['tracking' => $tracking] : []));
+            if ($order->user) {
+                Notify::send($order->user, 'store', "Order {$order->number}: ".lcfirst(Order::STATUS[$to]), $tracking ? "Tracking: {$tracking}" : null, "/admin/store/orders/{$order->number}", $order->farm, false, "order|{$order->id}|{$to}");
+            }
             if ($order->user && $to !== 'packed') {
                 Mail::to($order->user->email)->queue(new Notice("Order {$order->number}: ".lcfirst(Order::STATUS[$to]), [$to === 'cancelled' ? 'This order was cancelled. Any payment is being returned to you.' : 'Your order has moved on.', ...($tracking ? ["Tracking: {$tracking}"] : [])], Instance::url($order->farm, "/admin/store/orders/{$order->number}"), 'See the order'));
             }

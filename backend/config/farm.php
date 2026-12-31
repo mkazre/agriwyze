@@ -15,8 +15,8 @@ return [
     // What each role may open. "*" means everything.
     'roles' => [
         'owner' => ['*'],
-        'manager' => ['production', 'stock', 'people', 'devices', 'doctor', 'finance'],
-        'accountant' => ['finance', 'stock'],
+        'manager' => ['market', 'production', 'stock', 'people', 'devices', 'doctor', 'finance'],
+        'accountant' => ['market', 'finance', 'stock'],
         'vet' => ['production', 'doctor'],
         'worker' => ['production', 'doctor'],
     ],

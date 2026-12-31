@@ -160,7 +160,7 @@ class GuidanceTest extends TestCase
         $post = Post::firstOrFail();
         $saved = Storage::get($post->photos[0]);
         $this->assertStringNotContainsString('GPS-SECRET', $saved);
-        $this->assertSame(1600, getimagesizefromstring($saved)[0]);
+        $this->assertSame(1280, getimagesizefromstring($saved)[0]);
 
         $this->actingAs($ben)->get("/admin/community/post/{$post->id}")->assertOk()->assertSee('Ann')->assertDontSee('Secretname')->assertDontSee('ann@example.test')->assertDontSee('<b>leaves</b>', false);
         $this->post("/admin/community/post/{$post->id}/comment", ['body' => 'Check the iron.'])->assertSessionHasNoErrors();

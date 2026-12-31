@@ -114,14 +114,16 @@ class Updates
         if (! in_array($a->level, ['critical', 'warning'], true)) {
             return;
         }
-        foreach (DB::table('farm_user')->where('farm_id', $a->farm_id)->where('mail_alerts', true)->pluck('user_id') as $user) {
+        foreach (DB::table('farm_user')->where('farm_id', $a->farm_id)->where('mail_alerts', true)->whereIn('user_id', User::whereNotNull('email_verified_at')->select('id'))->pluck('user_id') as $user) {
             SendFarmMail::dispatch($a->farm_id, $user, 'alerts', [$a->id])->afterCommit();
         }
     }
 
     private function people(string $kind, string $zone)
     {
-        return DB::table('farm_user')->join('farms', 'farms.id', '=', 'farm_user.farm_id')->where('farms.kind', 'farm')->where('farms.timezone', $zone)->whereNotNull('farms.onboarded_at')->where("farm_user.mail_$kind", true);
+        return DB::table('farm_user')->join('farms', 'farms.id', '=', 'farm_user.farm_id')->where('farms.kind', 'farm')->where('farms.timezone', $zone)->whereNotNull('farms.onboarded_at')->where("farm_user.mail_$kind", true)
+            // Never to an address that nobody has confirmed: it may be a stranger's.
+            ->whereIn('farm_user.user_id', User::whereNotNull('email_verified_at')->select('id'));
     }
 
     private function once(int $farm, int $user, string $kind, string $ref): bool

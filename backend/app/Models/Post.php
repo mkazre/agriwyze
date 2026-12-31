@@ -42,8 +42,8 @@ class Post extends Model
     }
 
     /** Short-lived links, so photos load in the app and browser without being public. */
-    public function photoUrls(): array
+    public function photoUrls(bool $small = false): array
     {
-        return array_map(fn ($n) => URL::temporarySignedRoute('community.photo', now()->addHours(12)->startOfHour(), ['post' => $this->id, 'n' => $n], false), array_keys($this->photos ?? []));
+        return array_map(fn ($n) => URL::temporarySignedRoute('community.photo', now()->addHours(12)->startOfHour(), ['post' => $this->id, 'n' => $n] + ($small ? ['s' => 1] : []), false), array_keys($this->photos ?? []));
     }
 }

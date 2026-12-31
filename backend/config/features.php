@@ -1,6 +1,6 @@
 <?php
 
-/* The product's 100 signature features. ready = built in this codebase; false = designed only. */
+/* The product's signature features. ready = built in this codebase; false = designed only. */
 return [
     ['surface' => 'Admin panel', 'name' => 'Withdrawal Lock', 'about' => 'Sales are refused while a medicine or spray in that batch is still inside its withdrawal period.', 'ready' => true],
     ['surface' => 'Admin panel', 'name' => 'Doctor-to-Ledger Trail', 'about' => 'A scan becomes a treatment, a withdrawal period and a blocked sale in one chain.', 'ready' => true],
@@ -27,7 +27,6 @@ return [
     ['surface' => 'Admin panel', 'name' => 'Treatment Programme', 'about' => 'Vaccines, dips, sprays and checks for every animal and crop, with the dose worked out for your numbers and a tick for each day.', 'ready' => true],
     ['surface' => 'Admin panel', 'name' => 'Buyer Reliability Score', 'about' => 'Who pays on time, who bargains late, who rejects loads.', 'ready' => false],
     ['surface' => 'Admin panel', 'name' => 'Drought Trigger Plan', 'about' => 'Pre-agreed destocking steps that start when rain or grazing falls below a line.', 'ready' => false],
-    ['surface' => 'Admin panel', 'name' => 'Lender Pack', 'about' => 'A bank-ready file from locked books, with a hash that shows if it was altered.', 'ready' => false],
     ['surface' => 'Admin panel', 'name' => 'Kraal-to-Kilo Pedigree', 'about' => 'Ranks dams by kilograms weaned per dollar eaten.', 'ready' => false],
     ['surface' => 'Admin panel', 'name' => 'Farm Builder', 'about' => 'Design ponds, houses, kraals, fields and orchards. Get a drawing to scale, a bill of materials, and ask us to build it.', 'ready' => true],
     ['surface' => 'Admin panel', 'name' => 'Programme Score', 'about' => 'Shows how well the plan is followed, because small jobs on the right day make the profit.', 'ready' => true],
@@ -36,6 +35,17 @@ return [
     ['surface' => 'Admin panel', 'name' => 'Multi-Farm Benchmark', 'about' => 'Anonymous comparison with farms of the same type and size.', 'ready' => false],
     ['surface' => 'Admin panel', 'name' => 'Contract Grower Console', 'about' => 'One company, many outgrowers, inputs on credit and settlement at delivery.', 'ready' => false],
     ['surface' => 'Admin panel', 'name' => 'Break-Even Alarm', 'about' => 'Alerts when today\'s market price drops below your break-even.', 'ready' => false],
+    ['surface' => 'Admin panel', 'name' => 'Receipt Reader', 'about' => 'Photograph a receipt. The shop, each article and the total are read, you check them, and the cost is in your books.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Say It', 'about' => 'Say or type "collected 42 eggs, two died", and it becomes records after you agree.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'WhatsApp Records', 'about' => 'Jobs and warnings on WhatsApp. Answer with a sentence, a voice note or a photo of a receipt.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Group Orders', 'about' => 'Farms near each other buy together and all get the price of a big order.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Shared Trips', 'about' => 'Fill one lorry together. The cost is split by what each farm loads.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Vet and Agronomist Booking', 'about' => 'Book a visit or a call, and share your records only until the booking ends.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Disease Near You', 'about' => 'A warning when several farms close by report the same signs. No farm is ever named.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Loan and Insurance Report', 'about' => 'Proof from your own records, with a link that a bank can check and you can stop.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Savings Group Book', 'about' => 'Savings, loans, fines and share-out for a mukando or a co-op, open to every member.', 'ready' => true],
+    ['surface' => 'Admin panel', 'name' => 'Lessons with Certificates', 'about' => 'Ten-minute lessons with five questions and a certificate that anyone can check.', 'ready' => true],
+    ['surface' => 'Website', 'name' => 'Farm Market', 'about' => 'Buyers order animals, eggs, milk and crops straight from the farm, also ahead of the harvest.', 'ready' => true],
     ['surface' => 'Website', 'name' => 'Batch Passport', 'about' => 'A public page for buyers with treatments and withdrawal dates. Never shows money.', 'ready' => true],
     ['surface' => 'Website', 'name' => 'Sell Now or Wait', 'about' => 'What one more day on feed earns or costs.', 'ready' => true],
     ['surface' => 'Website', 'name' => 'Farm Gate or Far Market', 'about' => 'Two markets compared after transport, commission and spoilage.', 'ready' => true],

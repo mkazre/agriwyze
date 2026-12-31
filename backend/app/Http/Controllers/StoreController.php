@@ -9,8 +9,8 @@ use App\Models\Product;
 use App\Services\FeedPlan;
 use App\Services\Store;
 use App\Support\CurrentFarm;
+use App\Support\Shelf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /** The store as customers see it: public shop window, basket, checkout and orders. Also serves the phone. */
@@ -55,7 +55,7 @@ class StoreController extends Controller
         $p = Product::findOrFail($id);
         abort_unless($p->image, 404);
 
-        return Storage::response($p->image, null, ['Cache-Control' => 'public, max-age=604800']);
+        return Shelf::show($p->image, true, request()->boolean('s'), 'public, max-age=604800');
     }
 
     public function show(int $id)
@@ -103,7 +103,7 @@ class StoreController extends Controller
     {
         $this->buyer();
         $d = $request->validate(['contact_name' => 'required|string|max:120', 'phone' => 'required|string|max:40', 'address' => 'required|string|max:1000', 'paid_from' => ['nullable', Rule::exists('accounts', 'code')->where('farm_id', $this->at->id())->where('group', 'cash')], 'prescription' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:8192']);
-        $file = $request->file('prescription')?->store('prescriptions');
+        $file = $request->file('prescription') ? Shelf::paper($request->file('prescription'), 'prescriptions', 'prescription') : null;
         $charge = $this->store->place($this->at->farm, $request->user()->id, ['contact_name' => $d['contact_name'], 'phone' => $d['phone'], 'address' => $d['address'], 'paid_from' => $d['paid_from'] ?? '1010', 'prescription_file' => $file]);
         $link = BillingController::link($charge);
 

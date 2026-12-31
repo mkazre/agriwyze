@@ -97,6 +97,7 @@ class BillingController extends Controller
             $billing->settle($c, 'test');
         } elseif ($way === 'manual') {
             $c->update(['status' => 'review', 'gateway' => 'manual', 'payer_reference' => $request->input('payer_reference')]);
+            \App\Services\Notify::team('A payment waits for you', "{$c->reference}: {$c->description}", '/platform/payments');
         } else {
             abort_unless(Paynow::ready(), 404);
             try {

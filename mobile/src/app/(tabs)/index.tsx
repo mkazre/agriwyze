@@ -3,13 +3,14 @@ import { Pressable, View } from 'react-native';
 import { Help, Told } from '@/help';
 import { api, today, useFarm } from '@/lib/farm';
 import * as notify from '@/lib/notify';
+import { register } from '@/lib/push';
 import { jobAlarms } from '@/lib/reminders';
 import { Job, ScoreCard } from '@/ui-job';
 import { SkyCard } from '@/ui-sky';
 import { pageLink, route } from '@/lib/pages';
 import { PageView } from '@/page';
 import { stepPlace, tools } from '@/lib/places';
-import { Button, C, Card, go, Icon, Note, Nudge, Row, Screen, show, T, Tag } from '@/ui';
+import { Bell, Button, C, Card, go, Icon, Note, Nudge, Row, Screen, show, T, Tag } from '@/ui';
 
 export default function Today() {
   const { farm, save, signOut, refresh, locked, can, has } = useFarm();
@@ -26,7 +27,7 @@ export default function Today() {
 
   const now = today();
   const reminders = farm.reminders.filter(r => r.date === now);
-  const turnOn = async () => { const ok = await notify.turnOn(); setAlarms(ok); setBlocked(!ok); if (ok) await notify.schedule([...farm.reminders, ...jobAlarms(farm.tasks)]); };
+  const turnOn = async () => { const ok = await notify.turnOn(); setAlarms(ok); setBlocked(!ok); if (ok) { void register(); await notify.schedule([...farm.reminders, ...jobAlarms(farm.tasks)]); } };
   const step = farm.setup.find(s => !s.done && stepPlace(s.key, farm));
   const hint = farm.hint && farm.hint.url !== gone ? farm.hint : null;
   const answer = async (what: 'open' | 'later', url: string) => { setGone(url); await api('journey', { json: { do: what, url } }).catch(() => undefined); void refresh(); };
@@ -34,7 +35,8 @@ export default function Today() {
   const due = farm.tasks.filter(t => t.due_on <= now); const later = farm.tasks.filter(t => t.due_on > now);
   return (
     <Screen>
-      <T big>{farm.farm.name}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}><T big>{farm.farm.name}</T></View><Bell n={farm.news ?? 0} /></View>
+      {has('say') && <Button kind="lime" icon="chat" title="Say what happened" onPress={() => go(pageLink('/admin/say'))} />}
       {farm.answers > 0 && <Card><Row><Icon name="mail" color={C.leaf} /><T bold>Our team has answered your question.</T></Row><Button title="Read it" onPress={() => go('/support')} /></Card>}
       {farm.alerts.map(a => <Note key={a.id} tone={a.level === 'critical' ? 'critical' : 'warning'} end={<Help text={`${a.title}. ${a.body ?? ''}`} />}>{a.title}{a.body ? `\n${a.body}` : ''}</Note>)}
       {farm.urgent?.map(u => { const to = route(u.url); return <Pressable key={u.title} accessibilityRole="button" onPress={() => to && go(to)}><Note tone="critical">{`${u.title}\n${u.why} ${u.do}`}</Note></Pressable>; })}

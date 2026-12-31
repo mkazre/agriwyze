@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import * as notify from './notify';
+import { forget } from './push';
 import { byFarm } from './queue';
 import { farmAlarms, type Reminder } from './reminders';
 import * as storage from './storage';
@@ -18,7 +19,7 @@ export type FarmDevice = { id: number; name: string; profile: string; external_i
 export type Farm = {
   farm: { id: number; name: string; region: string | null; currency: string; purpose: string | null; experience: string | null; address: string; onboarded: boolean; owner: boolean; company?: boolean; pinned?: boolean; street?: string | null };
   user: { id: number; name: string; level: number }; farms?: Place[]; plan: { name: string | null; state: string; ends: string | null };
-  features: string[]; shown: string[]; toured: boolean; setup: Step[]; hint: Hint | null; answers: number;
+  features: string[]; shown: string[]; toured: boolean; setup: Step[]; hint: Hint | null; answers: number; news?: number;
   areas: string[];
   money: { cash: number; income: number; cost: number; profit: number } | null;
   accounts: Account[]; cycles: Cycle[]; tasks: Task[]; devices: FarmDevice[];
@@ -75,9 +76,9 @@ export const newId = () => Crypto.randomUUID();
 export const money = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 type Ctx = {
-  /** "hq": the panel of our own team. Everything else belongs to one farm. */
-  state: 'loading' | 'out' | 'choose' | 'in' | 'hq'; staff: boolean; openHq: () => Promise<void>; setFarms: (list: Place[]) => Promise<void>; farms: Place[]; locked: string; farm: Farm | null; online: boolean; waiting: number; problems: string[];
-  signIn: (path: 'login' | 'register' | 'login/check', data: Record<string, string>) => Promise<void>; signOut: () => Promise<void>; choose: (id: number) => Promise<void>;
+  /** "hq": the panel of our own team. "buy": someone who only buys, with no farm. Everything else belongs to one farm. */
+  state: 'loading' | 'out' | 'choose' | 'in' | 'hq' | 'buy'; staff: boolean; openHq: () => Promise<void>; setFarms: (list: Place[]) => Promise<void>; farms: Place[]; locked: string; farm: Farm | null; online: boolean; waiting: number; problems: string[];
+  signIn: (path: 'login' | 'register' | 'register/buyer' | 'login/check', data: Record<string, string>) => Promise<void>; signOut: () => Promise<void>; choose: (id: number) => Promise<void>;
   addFarm: (name: string, pack: string | null) => Promise<void>;
   save: (type: Action, data: Record<string, unknown>) => Promise<void>; refresh: () => Promise<void>; clearProblems: () => void;
   can: (area: string) => boolean;
@@ -173,6 +174,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       setStaff(ours);
       if (ours && (await storage.read<string>('panel')) !== 'farm') { farmId = null; return setState('hq'); }
       if (!farmId && places.length > 1) return setState('choose');
+      if (!farmId && await storage.read<boolean>('buyer')) return setState('buy');
       // A copy saved by an older version of the app was kept under one name.
       setFarm(await storage.read<Farm>(`farm.${farmId}`) ?? await storage.read<Farm>('farm'));
       setState('in');
@@ -213,7 +215,8 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       const ours = !!r.user.staff;
       await storage.write('staff', ours); setStaff(ours);
       if (ours) { farmId = null; await storage.write('panel', 'hq'); setFarm(null); return setState('hq'); }
-      if (!pick) { setFarm(null); return setState(r.farms.length ? 'choose' : 'in'); }
+      await storage.write('buyer', !r.farms.length);
+      if (!pick) { setFarm(null); return setState(r.farms.length ? 'choose' : 'buy'); }
       await storage.write('farmId', pick);
       setState('in');
       await refresh();
@@ -236,12 +239,13 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       setState('loading');
       farmId = r.id;
       await storage.write('farmId', r.id);
+      await storage.write('buyer', false);
       setFarm(null); setLocked('');
       await running.current;
       await refresh();
       setState('in');
     },
-    signOut: async () => { await api('logout', { method: 'POST' }).catch(() => undefined); await reset(); },
+    signOut: async () => { await forget(); await api('logout', { method: 'POST' }).catch(() => undefined); await reset(); },
     save: async (type, data) => {
       await storage.queueAdd(newId(), JSON.stringify({ type, data, farm: farmId }));
       setWaiting(n => n + 1);

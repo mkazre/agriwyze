@@ -9,7 +9,7 @@ export type Part = {
   boxes?: number[];
 };
 export type Node = Part | string;
-export type Page = { url: string; status: number; title: string; actions: Node[]; body: Node[] };
+export type Page = { url: string; status: number; title: string; actions: Node[]; body: Node[]; again?: number };
 export type Val = { v: string; on: boolean; files: Picked[] };
 export type Picked = { uri: string; name: string; type: string; photo: boolean };
 

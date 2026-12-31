@@ -1,0 +1,8 @@
+@extends('layouts.admin')
+@section('title', 'Receipts')
+@section('body')
+<div class="cols"><div class="card"><h2>Photograph a receipt</h2><p class="muted">Agriwyze AI reads the shop, the date, each article and the total. You check it, and it goes into your books{{ $finance ? '' : ' after the person who looks after money has seen it' }}.</p>
+<form method="post" enctype="multipart/form-data" class="stack">@csrf<label>Photo or PDF (up to 4 pages of one receipt)<input type="file" name="papers[]" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required></label><label>What was it for? You may leave this empty<input name="note" maxlength="300" placeholder="Feed for broiler house 2"></label><button class="btn" data-wait="Sending">{{ icon('scan', 18) }} Read it</button></form>
+<p class="small muted">Lay it flat in good light, with all four corners in the picture. {{ $left === null ? '' : ($left === 1 ? '1 receipt' : "$left receipts").' left this month.' }}</p></div>
+<div class="card"><h2>Your receipts</h2>@if($list->isEmpty())<p class="empty">Nothing here yet.</p>@else<ul class="list">@foreach($list as $r)<li><span><a href="/admin/receipts/{{ $r->id }}"><strong>{{ $r->supplier ?: 'Receipt '.$r->id }}</strong></a><br><span class="small muted">{{ ($r->date ?? $r->created_at)->format('j M Y') }}{{ $r->user ? ', '.$r->user->shownName() : '' }}</span></span><span class="num">@if($r->total){{ number_format($r->total, 2) }}<br>@endif<span class="tag {{ ['read' => 'warning', 'failed' => 'critical', 'saved' => 'good'][$r->status] ?? '' }}">{{ $r::STATUS[$r->status] }}</span></span></li>@endforeach</ul>{{ $list->links('parts.pages') }}@endif</div></div>
+@endsection

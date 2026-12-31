@@ -9,7 +9,7 @@
     $home = $platform ? '/platform' : '/admin';
     $path = '/'.request()->path();
     // Pages that have no menu link of their own belong under one that does.
-    $seek = str_starts_with($path, '/admin/cycles') ? '/admin/enterprises' : (str_starts_with($path, '/admin/finance/invoice/') ? '/admin/finance' : $path);
+    $seek = str_starts_with($path, '/admin/cycles') ? '/admin/enterprises' : (str_starts_with($path, '/admin/finance/invoice/') ? '/admin/finance' : (str_starts_with($path, '/admin/bookings/') ? '/admin/experts' : $path));
     $match = $nav->flatMap(fn ($s) => $s[1])->pluck(0)->filter(fn ($u) => $seek === $u || ($u !== $home && str_starts_with($seek, $u.'/')))->sortByDesc(fn ($u) => strlen($u))->first();
     $here = $nav->search(fn ($s) => in_array($match, array_column($s[1], 0))) ?: 'Home';
     $stop = request()->query('tour') ? $journey->stop($me, (string) request()->query('tour'), $platform) : null;
@@ -23,7 +23,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="csrf" content="{{ csrf_token() }}">@unless($platform)<meta name="farm" content="{{ $at->id() }}">@endunless
 <title>@yield('title') - {{ config('farm.brand') }}</title>
-<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ asset_v('css/app.css') }}">
 </head>
@@ -44,13 +44,15 @@
 @endforeach
 <div class="signout">
 @if($waiting)<a class="small" href="/admin/start#more">{{ $waiting }} more tools for later</a>@endif
+@unless($platform)<a class="small" href="/market">Buy from other farms</a>@endunless
 @if(! $platform && $me->is_super && ! \App\Support\Instance::on())<a class="small" href="/platform">Administration</a>@endif
 <form method="post" action="/logout">@csrf<button class="btn sm alt">{{ icon('logout', 16) }} Sign out</button></form></div>
 </nav>
 </div>
 <main class="main" id="content">
-<div class="top"><div class="row"><button class="btn alt sm menu" aria-expanded="false" aria-controls="menu">{{ icon('menu', 18) }} Menu</button><h1>@yield('title')</h1></div><div class="row"><button type="button" class="btn alt jump" data-jump hidden>{{ icon('search', 18) }} <span>Search or jump to…</span> <kbd>Ctrl K</kbd></button>@yield('actions')</div></div>
+<div class="top"><div class="row"><button class="btn alt sm menu" aria-expanded="false" aria-controls="menu">{{ icon('menu', 18) }} Menu</button><h1>@yield('title')</h1></div><div class="row">@php($news = \App\Models\Bell::shown($me->id)->whereNull('read_at')->count())<a class="btn alt bell" href="{{ $home }}/notifications" aria-label="Notifications{{ $news ? ", $news new" : '' }}">{{ icon('bell', 18) }}@if($news)<b class="dot">{{ min($news, 99) }}</b>@endif</a><button type="button" class="btn alt jump" data-jump hidden>{{ icon('search', 18) }} <span>Search or jump to…</span> <kbd>Ctrl K</kbd></button>@yield('actions')</div></div>
 @include('parts.messages')
+@if(! $platform && ! $me->email_verified_at)<div class="note warn row between"><span><strong>Confirm your email.</strong> We sent a link to {{ $me->email }}. Until you open it, no plans or reports are emailed.</span><form method="post" action="/confirm-again" data-any>@csrf<button class="btn sm alt">Send it again</button></form></div>@endif
 @if($state === 'ended')<div class="note bad row between"><span><strong>Your subscription has ended.</strong> You can read everything, but not add to it.</span>@if($at->allows('settings'))<a class="btn sm" href="/admin/billing">Choose a package</a>@endif</div>
 @elseif($state === 'grace')<div class="note warn row between"><span><strong>Your payment is due.</strong> Pay now to keep working without a break.</span>@if($at->allows('settings'))<a class="btn sm" href="/admin/billing">Pay</a>@endif</div>
 @elseif($state === 'trial' && $at->allows('settings') && $sub->trial_ends_at->diffInDays(now(), true) <= 7)<div class="note row between"><span>Your free trial ends on {{ $sub->trial_ends_at->format('j F') }}.</span><a class="btn sm alt" href="/admin/billing">See packages</a></div>@endif

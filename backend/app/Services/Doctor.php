@@ -6,7 +6,7 @@ use App\Models\AnimalEvent;
 use App\Models\Diagnosis;
 use App\Models\Reading;
 use App\Support\Medicine;
-use Illuminate\Support\Facades\Storage;
+use App\Support\Shelf;
 
 /** Photo diagnosis for plants and animals. */
 class Doctor
@@ -40,7 +40,7 @@ TXT;
     {
         $content = [];
         foreach ($d->images as $path) {
-            $content[] = ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => Storage::mimeType($path), 'data' => base64_encode(Storage::get($path))]];
+            $content[] = ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => Shelf::mime($path), 'data' => base64_encode(Shelf::get($path) ?? throw new \RuntimeException('The photo is not here any more. Please take a new one.'))]];
         }
         $content[] = ['type' => 'text', 'text' => $this->context($d)];
 

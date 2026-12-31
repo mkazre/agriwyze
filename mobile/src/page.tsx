@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { Help } from './help';
 import { API, api, ApiError, day, keys, today, useFarm, type Place } from './lib/farm';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { download, filePart, fileUrl, print } from './lib/files';
 import { collect, first, has, isBox, isPart, labels, month, pageLink, place, prepare, query, resolve, rows, walk, widths, words, type Node, type Page, type Part, type Picked, type Val } from './lib/pages';
 import { pickPhotos } from './lib/pick';
@@ -248,6 +249,7 @@ function Box({ p }: { p: Part }) {
   const [open, setOpen] = useState(false);
   const say = names.get(p.i!) || p.say || p.ph || p.n;
   if (p.t === 'hidden') return null;
+  if (p.t === 'file' && p.n === 'voice') return <Voice at={at} set={set} />;
   if (p.t === 'file') return <Files p={p} at={at} set={set} />;
   if (p.t === 'checkbox' || p.t === 'radio') return <Pressable accessibilityRole="checkbox" accessibilityLabel={say} accessibilityState={{ checked: at.on }} hitSlop={10} onPress={() => { set({ on: !at.on }); change(p, form); }} style={[s.tick, at.on && { backgroundColor: C.leaf, borderColor: C.leaf }]}>{at.on && <Icon name="check" size={16} color="#fff" />}</Pressable>;
   if (p.e === 'select') {
@@ -263,6 +265,35 @@ function Box({ p }: { p: Part }) {
   </View>;
 }
 
+// Speech needs one channel and few bytes.
+const SOUND = { ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, sampleRate: 22050, bitRate: 48000 };
+function Voice({ at, set }: { at: Val; set: (v: Partial<Val>) => void }) {
+  const mic = useAudioRecorder(SOUND);
+  const [on, setOn] = useState(false); const [error, setError] = useState('');
+  const stop = useCallback(async () => {
+    setOn(false);
+    try {
+      await mic.stop(); await setAudioModeAsync({ allowsRecording: false });
+      if (mic.uri) set({ files: [{ uri: mic.uri, name: 'voice.m4a', type: 'audio/mp4', photo: false }] });
+    } catch { setError('The voice note was lost. Please speak again.'); }
+  }, [mic, set]);
+  const last = useRef(stop); useEffect(() => { last.current = stop; });
+  useEffect(() => { if (!on) return; const t = setTimeout(() => void last.current(), 120000); return () => clearTimeout(t); }, [on]);
+  const start = async () => {
+    setError('');
+    try {
+      if (!(await requestRecordingPermissionsAsync()).granted) return setError('Allow the microphone for this app in your phone settings, or type it.');
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await mic.prepareToRecordAsync(); mic.record(); set({ files: [] }); setOn(true);
+    } catch { setError('The microphone did not start. You can type it.'); }
+  };
+  return <View style={{ gap: 8 }}>
+    <Button kind={on ? 'main' : 'alt'} icon={on ? 'x' : 'chat'} title={on ? 'Stop' : at.files.length ? 'Speak again' : 'Start speaking'} onPress={() => void (on ? stop() : start())} />
+    <T soft>{on ? 'We are listening. Two minutes at most.' : at.files.length ? 'Recorded. Now choose Write it down.' : 'Press, speak, and press again.'}</T>
+    {error !== '' && <Note tone="critical">{error}</Note>}
+  </View>;
+}
+
 function Files({ p, at, set }: { p: Part; at: Val; set: (v: Partial<Val>) => void }) {
   const [error, setError] = useState('');
   const photo = p.n !== 'file'; const most = p.many ? 4 : 1;
@@ -271,7 +302,7 @@ function Files({ p, at, set }: { p: Part; at: Val; set: (v: Partial<Val>) => voi
   const shots = (camera: boolean) => run(async () => (await pickPhotos(camera, most)).map((uri, i) => ({ uri, name: `photo-${i + 1}.jpg`, type: 'image/jpeg', photo: true })));
   const file = () => run(async () => { const r = await Picker.getDocumentAsync({ copyToCacheDirectory: true }); return r.canceled ? [] : r.assets.map(a => ({ uri: a.uri, name: a.name, type: a.mimeType ?? 'application/octet-stream', photo: false })); });
   return <View style={{ gap: 8 }}>
-    <Row>{photo && <><Button kind="alt" icon="camera" title="Camera" onPress={() => shots(true)} /><Button kind="alt" icon="image" title="Photos" onPress={() => shots(false)} /></>}{(!photo || p.n === 'prescription') && <Button kind="alt" icon="box" title="Choose a file" onPress={file} />}</Row>
+    <Row>{photo && <><Button kind="alt" icon="camera" title="Camera" onPress={() => shots(true)} /><Button kind="alt" icon="image" title="Photos" onPress={() => shots(false)} /></>}{(!photo || p.n === 'prescription' || p.n === 'papers[]') && <Button kind="alt" icon="box" title="Choose a file" onPress={file} />}</Row>
     {at.files.length > 0 && <Row>{at.files.map((f, i) => <Pressable key={f.uri} accessibilityRole="button" accessibilityLabel={`Remove ${f.name}`} onPress={() => set({ files: at.files.filter((_, j) => j !== i) })}>{f.photo ? <Image source={{ uri: f.uri }} style={{ width: 84, height: 84, borderRadius: 12 }} /> : <Tag tone="good">{f.name}</Tag>}</Pressable>)}</Row>}
     {at.files.length > 0 && <T soft>Tap to take it away.</T>}
     {error !== '' && <Note tone="critical">{error}</Note>}
@@ -389,8 +420,8 @@ export function PageView({ start, children }: { start: string; children?: ReactN
   }, [load, show]));
   useEffect(() => { if (page?.title) nav.setOptions({ title: page.title }); }, [nav, page?.title]);
   // The first look at a place takes a minute, so look again by itself.
-  const waits = useMemo(() => !!page && [...walk(page.body)].some(p => p.d && 'wait-for' in p.d), [page]);
-  useEffect(() => { if (!waits) return; const t = setInterval(() => { if (!now.current.boxes.touched) void load(now.current.url); }, 20000); return () => clearInterval(t); }, [waits, load]);
+  const waits = useMemo(() => page?.again ?? (page && [...walk(page.body)].some(p => p.d && 'wait-for' in p.d) ? 20 : 0), [page]);
+  useEffect(() => { if (!waits) return; const t = setInterval(() => { if (!now.current.boxes.touched) void load(now.current.url); }, waits * 1000); return () => clearInterval(t); }, [waits, load]);
 
   const send = useCallback(async (b: Part | null, form: Part) => {
     const { fields, files, missing } = collect(form, boxes.get, extra, b ?? undefined);

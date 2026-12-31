@@ -1,0 +1,1 @@
+<ul class="list">@foreach($reviews as $r)<li><span>@include('parts.stars', ['n' => $r->stars]) <strong>{{ $r->buyer->shownName() }}</strong>@if($r->body)<br>{{ $r->body }}@endif @if($r->answer)<br><span class="muted">The farm: {{ $r->answer }}</span>@endif</span><span class="small muted">{{ $r->created_at->format('M Y') }}</span></li>@endforeach</ul>

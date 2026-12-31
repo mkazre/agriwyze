@@ -334,7 +334,7 @@ class Backup
         $n = 0;
         foreach (array_keys($bucket->list('files/')) as $name) {
             $path = substr($name, 6, -4);
-            if (str_contains($path, '..') || is_file($to = storage_path('app/private/'.$path))) {
+            if (str_contains($path, '..') || DB::table('stored_files')->where('path', $path)->where('here', false)->exists() || is_file($to = storage_path('app/private/'.$path))) {
                 continue;
             }
             is_dir(dirname($to)) || mkdir(dirname($to), 0755, true);

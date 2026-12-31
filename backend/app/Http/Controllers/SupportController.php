@@ -10,16 +10,16 @@ use App\Services\Forum;
 use App\Support\Access;
 use App\Support\CurrentFarm;
 use App\Support\Instance;
+use App\Support\Shelf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** Help tickets: a person asks, our team answers, all inside the product. */
 class SupportController extends Controller
 {
-    private const BODY = ['body' => 'required|string|max:5000', 'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=8000,max_height=8000'];
+    private const BODY = ['body' => 'required|string|max:5000', 'photo' => 'nullable|'.Shelf::RULE];
 
     // ---- For customers ---------------------------------------------------------
     /** Your own tickets. The owner also sees those of the team. */
@@ -56,6 +56,7 @@ class SupportController extends Controller
 
             return $t;
         });
+        \App\Services\Notify::team("New help ticket #{$ticket->id}", $ticket->subject, "/platform/tickets/{$ticket->id}");
         if ($to = PlatformSetting::get('email')) {
             Mail::to($to)->queue(new Notice("New help ticket #{$ticket->id}", [$ticket->subject, 'From '.$request->user()->name.', '.app(CurrentFarm::class)->farm->name.'.'], Instance::central("/platform/tickets/{$ticket->id}"), 'Open the ticket'));
         }
@@ -68,7 +69,7 @@ class SupportController extends Controller
     {
         $photo = $r->file('photo');
         if ($photo && ! $staff) {
-            app(Access::class)->need('storage_mb', $photo->getSize() / 1048576);
+            app(Access::class)->need('storage_mb', 0.2);
         }
         $t->messages()->create(['user_id' => $r->user()->id, 'staff' => $staff, 'body' => $r->input('body'), 'photo' => $photo ? Forum::storePhoto($photo) : null]);
     }
@@ -103,7 +104,7 @@ class SupportController extends Controller
 
     public function photo(Request $request, int $id, int $message)
     {
-        return Storage::response($this->mine($request)->findOrFail($id)->messages()->findOrFail($message)->photo ?? abort(404));
+        return Shelf::show($this->mine($request)->findOrFail($id)->messages()->findOrFail($message)->photo ?? abort(404));
     }
 
     // ---- For our team -------------------------------------------------------------
@@ -132,6 +133,7 @@ class SupportController extends Controller
         $this->add($t, $request, true);
         $t->update(['status' => 'answered', 'unread' => true]);
         $t->touch();
+        \App\Services\Notify::send($t->user, 'help', 'We answered your question', $request->input('body'), "/admin/support/{$t->id}", $t->farm);
         Mail::to($t->user->email)->queue(new Notice('We answered your question', [$t->subject, Str::limit($request->input('body'), 600)], Instance::url($t->farm, "/admin/support/{$t->id}"), 'Read and reply'));
 
         return redirect('/platform/tickets')->with('ok', "Answer sent to {$t->user->name}.");
@@ -139,6 +141,6 @@ class SupportController extends Controller
 
     public function staffPhoto(int $id, int $message)
     {
-        return Storage::response(Ticket::findOrFail($id)->messages()->findOrFail($message)->photo ?? abort(404));
+        return Shelf::show(Ticket::findOrFail($id)->messages()->findOrFail($message)->photo ?? abort(404));
     }
 }

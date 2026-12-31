@@ -68,8 +68,15 @@ class ApiController extends Controller
     public function register(Request $request)
     {
         [$user] = AuthController::join($request->validate(AuthController::rules()));
+        \App\Services\Confirm::send($user);
 
         return response()->json($this->session($user, 'mobile'), 201);
+    }
+
+    /** For people who only buy. */
+    public function registerBuyer(Request $request)
+    {
+        return response()->json($this->session(\App\Http\Controllers\MarketController::make($request->validate(\App\Http\Controllers\MarketController::rules())), 'mobile'), 201);
     }
 
     private function session(User $user, string $device): array
@@ -118,6 +125,7 @@ class ApiController extends Controller
             'toured' => $journey->tourState($user)['done'],
             'setup' => $journey->setup($user),
             'hint' => $journey->next($user),
+            'news' => Models\Bell::shown($user->id)->whereNull('read_at')->count(),
             'answers' => Models\Ticket::where('farm_id', $this->current->id())->where('user_id', $user->id)->where('unread', true)->count(),
             'areas' => collect(['production', 'stock', 'people', 'devices', 'doctor', 'finance', 'settings'])->filter(fn ($a) => $this->current->allows($a))->values(),
             'money' => $finance ? ['cash' => round($reports->balances(null, null)->where('group', 'cash')->sum('balance'), 2), 'income' => $month['total_income'], 'cost' => $month['total_cost'], 'profit' => $month['net']] : null,

@@ -52,6 +52,9 @@ class FarmsTest extends TestCase
             $out[$t] = json_encode(DB::table($t)->where('farm_id', $f->id)->orderBy('id')->get());
         }
 
+        // Opening the bell from a notification marks it as read, whichever farm is open.
+        $out['bells'] = json_encode(DB::table('bells')->where('farm_id', $f->id)->orderBy('id')->get(['id', 'title', 'body']));
+
         return $out;
     }
 

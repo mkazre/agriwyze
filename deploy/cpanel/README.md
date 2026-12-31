@@ -30,6 +30,21 @@ The app sits outside the web folder, so only the public files can be opened from
 2. Administration, Settings, "Email address we send from": the address, the password, the server name from "Connect Devices", port 465. Save, then send a test.
 3. cPanel, Email Deliverability: copy the SPF and DKIM records to wherever the domain's DNS is kept.
 
+## Connections (Administration, Settings, Connections)
+
+Each one is optional. The site works without them. Type the keys there, never in a message or an email. Every card has a test button.
+
+| Card | What to open first | Without it |
+|---|---|---|
+| Photo storage | A Bunny account with a storage zone, and a pull zone with token authentication | Photos are still made small, and stay on the hosting |
+| Notifications | Nothing for browsers. For the Android app: a Firebase project linked to the app in Expo, and a new build | Browsers work, the app shows its list only |
+| WhatsApp | A WhatsApp Business app at Meta, a phone number, a permanent token, and an approved message template | The WhatsApp card stays hidden |
+| Speech to text | A speech service with an "audio/transcriptions" address | People type, or use the microphone on their keyboard |
+
+Reading receipts and turning words into records uses the same AI key as Doctor.
+
+After the first upload of this version, also look at Packages: receipts, voice, WhatsApp, the market and the Together tools each have their own switch and limit.
+
 ## Putting a backup back
 
 Administration, Backups has the steps: a file called `restore-needed` in `agriwyze-app`, with the name of the copy on the first line and, on a new server, the recovery key on the second. `cron.php` does the rest.

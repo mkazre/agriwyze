@@ -8,7 +8,10 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.agriwyze.app" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.agriwyze.app"
+    },
     "android": {
       "package": "com.agriwyze.app",
       "adaptiveIcon": {
@@ -19,19 +22,59 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": { "favicon": "./assets/favicon.png", "output": "single" },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-sqlite",
-      ["expo-notifications", { "color": "#0b6b45", "enableRemoteNotifications": false }],
-      ["expo-image-picker", { "photosPermission": "Choose photos of plants or animals for the Doctor.", "cameraPermission": "Take photos of plants or animals for the Doctor.", "microphonePermission": false }],
-      ["react-native-ble-plx", { "neverForLocation": true, "bluetoothAlwaysPermission": "Read farm thermometers, scales and sensors near you." }],
-      ["expo-location", { "locationWhenInUsePermission": "Pin your farm on the map, so the weather is for your own land.", "isAndroidBackgroundLocationEnabled": false }],
+      [
+        "expo-notifications",
+        {
+          "color": "#0b6b45",
+          "enableRemoteNotifications": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos of plants, animals, receipts or things for sale.",
+          "cameraPermission": "Take photos of plants, animals, receipts or things for sale.",
+          "microphonePermission": "Record a voice note, so you do not have to type."
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Read farm thermometers, scales and sensors near you."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Pin your farm on the map, so the weather is for your own land.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
       "expo-font",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Record a voice note, so you do not have to type."
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": false },
-    "extra": { "eas": { "projectId": "2614998b-497e-46c5-9a2e-1c84b5708d88" } }
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "2614998b-497e-46c5-9a2e-1c84b5708d88"
+      }
+    }
   }
 }

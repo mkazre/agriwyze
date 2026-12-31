@@ -7,9 +7,9 @@ use App\Models\Community;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Forum;
+use App\Support\Shelf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /** Farmer communities. The same actions answer the website with pages and the phone with JSON. */
@@ -41,7 +41,7 @@ class CommunityController extends Controller
     {
         return $p->only('id', 'kind', 'body') + [
             'author' => $p->user->shownName(), 'author_id' => $p->user_id, 'mine' => $p->user_id === $u->id, 'community' => $p->community->only('slug', 'name', 'icon'),
-            'photos' => $p->photoUrls(), 'comments' => $p->comments_count, 'helpful' => $p->helpful_count, 'marked' => (bool) $p->marked, 'hidden' => (bool) $p->hidden_at, 'at' => $p->created_at->toIso8601String(), 'ago' => $p->created_at->diffForHumans(),
+            'photos' => $p->photoUrls(), 'thumbs' => $p->photoUrls(true), 'comments' => $p->comments_count, 'helpful' => $p->helpful_count, 'marked' => (bool) $p->marked, 'hidden' => (bool) $p->hidden_at, 'at' => $p->created_at->toIso8601String(), 'ago' => $p->created_at->diffForHumans(),
         ];
     }
 
@@ -170,6 +170,6 @@ class CommunityController extends Controller
     {
         $path = Post::findOrFail($post)->photos[$n] ?? abort(404);
 
-        return Storage::response($path, null, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=43200', 'X-Content-Type-Options' => 'nosniff']);
+        return Shelf::show($path, true, request()->boolean('s'));
     }
 }

@@ -54,7 +54,11 @@ class Native
             }
         }
 
-        return ['title' => $title ?: trim($main->getElementsByTagName('h1')->item(0)?->textContent ?? ''), 'actions' => $actions, 'body' => $this->inside($main)];
+        foreach ($main->getElementsByTagName('meta') as $m) {
+            $again = (int) $m->getAttribute('content');
+        }
+
+        return (isset($again) ? ['again' => max(3, $again)] : []) + ['title' => $title ?: trim($main->getElementsByTagName('h1')->item(0)?->textContent ?? ''), 'actions' => $actions, 'body' => $this->inside($main)];
     }
 
     private function names(DOMElement $el): array
@@ -89,7 +93,7 @@ class Native
         if (in_array($tag, ['script', 'style', 'template', 'dialog', 'datalist', 'noscript', 'link', 'meta', 'caption', 'nav'], true) && ! ($tag === 'nav' && in_array('chips', $names, true))) {
             return null;
         }
-        if ($el->hasAttribute('hidden') || array_intersect($names, ['sr', 'tip', 'jump', 'menu', 'tour', 'skip'])) {
+        if ($el->hasAttribute('hidden') || array_intersect($names, ['sr', 'tip', 'jump', 'bell', 'menu', 'tour', 'skip'])) {
             return null;
         }
         // The map with the pin is drawn by the phone itself.

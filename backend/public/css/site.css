@@ -52,3 +52,7 @@
 .site .join{align-items:center}.site .join .row{margin-top:20px}.site section .grid.g3:has(>.feature){align-items:stretch}.two-ways .card .cutout{height:150px;object-fit:contain;object-position:bottom}@media(max-width:640px){.two-ways .card .cutout{height:auto}}
 .asks+*{margin-top:0}section.band:has(>.asks){padding-bottom:20px}
 @media(min-width:981px){#enterprises .g3{grid-template-columns:repeat(3,1fr);align-items:stretch}}@media(min-width:641px){.insides.g2{grid-template-columns:1fr 1fr}}
+
+/* the market */
+.shop .sitefoot{padding-top:6px}.shop .footend{margin-top:0;border-top:0}body.shop{min-height:100vh;display:flex;flex-direction:column}.shop .shopmain{width:100%;flex:1 0 auto}.shopmain{padding-top:26px;padding-bottom:60px;min-height:62vh}.shop .sitebar .dot{padding:1px 8px}.shots img{width:220px;height:170px}.shots a:first-child{flex:1 1 100%}.shots a:first-child img{width:100%;height:min(420px,56vw)}.shop .price .lead{font-size:1.9rem}
+.legal{max-width:760px}.legal h2{margin-top:30px}.legal li{margin:6px 0}

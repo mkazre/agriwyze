@@ -8,6 +8,6 @@
 <label>Your name<input name="name" required autocomplete="name" value="{{ old('name') }}"></label><label>Farm name<input name="farm" required value="{{ old('farm') }}"></label><label>District or region<input name="region" value="{{ old('region') }}" placeholder="Goromonzi"></label>
 <label>Package to try<select name="package">@foreach($packages as $p)<option value="{{ $p->slug }}" @selected(old('package', $chosen ?? $packages->firstWhere('highlight', true)?->slug) === $p->slug)>{{ $p->name }}, {{ $p->price_month > 0 ? '$'.(float) $p->price_month.' a month' : 'free' }}{{ $p->trial_days ? ", {$p->trial_days} days free" : '' }}</option>@endforeach</select></label>
 <label>Email<input type="email" name="email" required autocomplete="email" value="{{ old('email') }}"></label><label>Password, at least 8 characters<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
-<input type="hidden" name="timezone" data-zone><button class="btn wide">Create my farm</button></form>
+<label class="wide"><input type="checkbox" name="terms" value="1" required @checked(old('terms'))>I agree to the <a href="/terms" target="_blank">terms of use</a> and the <a href="/privacy" target="_blank">privacy policy</a></label><input type="hidden" name="timezone" data-zone><button class="btn wide">Create my farm</button></form>
 <p class="small">Already registered? <a href="/login">Sign in</a></p></div></main>
 @endsection

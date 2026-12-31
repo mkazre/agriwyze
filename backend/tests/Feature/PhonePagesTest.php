@@ -91,7 +91,7 @@ class PhonePagesTest extends TestCase
         $dom = new DOMDocument;
         @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
         $x = new DOMXPath($dom);
-        $not = "not(ancestor-or-self::*[@hidden or self::script or self::datalist or self::caption or self::option or self::textarea or name()='svg' or contains(concat(' ',@class,' '),' help ') or contains(concat(' ',@class,' '),' sr ') or contains(concat(' ',@class,' '),' tip ') or contains(concat(' ',@class,' '),' jump ') or contains(concat(' ',@class,' '),' menu ') or contains(concat(' ',@class,' '),' pinning ')])";
+        $not = "not(ancestor-or-self::*[@hidden or self::script or self::datalist or self::caption or self::option or self::textarea or name()='svg' or contains(concat(' ',@class,' '),' help ') or contains(concat(' ',@class,' '),' sr ') or contains(concat(' ',@class,' '),' tip ') or contains(concat(' ',@class,' '),' jump ') or contains(concat(' ',@class,' '),' bell ') or contains(concat(' ',@class,' '),' menu ') or contains(concat(' ',@class,' '),' pinning ')])";
         $get = fn ($q) => iterator_to_array($x->query("//main{$q}"));
 
         return [

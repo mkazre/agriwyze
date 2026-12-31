@@ -235,3 +235,91 @@ document.querySelector('.sitemenu')?.addEventListener('click', e => {
 });
 // The farm's own time decides when its reminders come.
 document.querySelectorAll('[data-zone]').forEach(i => { try { i.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* the usual one is used */ } });
+// Photos are made smaller before they leave the phone or computer. That saves data and time on a weak signal.
+const shrinking = new Map();
+const shrink = async f => {
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 400_000) return f;
+  try {
+    const img = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) }), g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); img.close();
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+    return b && b.size < f.size ? new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
+  } catch { return f; }
+};
+document.addEventListener('change', e => {
+  const box = e.target;
+  if (box.type !== 'file' || !box.files.length) return;
+  const files = [...box.files];
+  const work = Promise.all(files.map(shrink)).then(small => {
+    if (small.every((f, i) => f === files[i])) return;
+    const d = new DataTransfer(); small.forEach(f => d.items.add(f)); box.files = d.files;
+  }).catch(() => {}).finally(() => shrinking.delete(box));
+  shrinking.set(box, work);
+});
+document.addEventListener('submit', e => {
+  const wait = [...shrinking].filter(([b]) => b.form === e.target).map(([, w]) => w);
+  if (!wait.length || e.defaultPrevented) return;
+  e.preventDefault();
+  const b = e.submitter;
+  Promise.all(wait).then(() => e.target.requestSubmit(b && !b.disabled ? b : undefined));
+});
+// Notifications on this device, also when no page is open.
+const pushing = document.querySelector('[data-push]');
+if (pushing && 'serviceWorker' in navigator && 'PushManager' in window && window.isSecureContext) {
+  const on = pushing.querySelector('[data-push-on]'), off = pushing.querySelector('[data-push-off]'), said = pushing.querySelector('[data-push-said]');
+  const call = async (method, path, body) => {
+    const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf]').content }, body: body && JSON.stringify(body) });
+    if (!r.ok) throw new Error();
+    return r.json();
+  };
+  const show = s => { on.hidden = !!s; off.hidden = !s; if (s) said.textContent = 'This device gets your notifications.'; };
+  pushing.hidden = false;
+  const ready = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
+  ready.then(r => r.pushManager.getSubscription()).then(show).catch(() => {});
+  on.addEventListener('click', async () => {
+    on.disabled = true;
+    try {
+      if (await Notification.requestPermission() !== 'granted') { said.textContent = 'Your browser blocks notifications from us. Allow them in the settings of this site, then try again.'; return; }
+      const { key } = await call('GET', '/push/key'), raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const s = await (await ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw }), j = s.toJSON();
+      const u = navigator.userAgent, name = (/Edg/.test(u) ? 'Edge' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Browser') + (/Android/.test(u) ? ' on Android' : /iPhone|iPad/.test(u) ? ' on iPhone' : /Windows/.test(u) ? ' on Windows' : /Mac/.test(u) ? ' on Mac' : '');
+      await call('POST', '/push/devices', { kind: 'web', address: s.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, name });
+      show(s);
+    } catch { said.textContent = 'It did not work on this device. On an iPhone, first add this site to your Home Screen, then open it from there.'; }
+    finally { on.disabled = false; }
+  });
+  off.addEventListener('click', async () => {
+    const s = await (await ready).pushManager.getSubscription();
+    if (s) { await call('DELETE', '/push/devices', { address: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
+    said.textContent = 'Switched off on this device.'; show(null);
+  });
+}
+
+// Voice notes: a record button in place of the file box, where the browser can.
+document.querySelectorAll('[data-voice]').forEach(box => {
+  const file = box.querySelector('input');
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return;
+  const b = document.createElement('button'), said = document.createElement('p'), play = document.createElement('audio');
+  b.type = 'button'; b.className = 'btn dark'; b.textContent = 'Start speaking'; said.className = 'small muted'; said.setAttribute('role', 'status'); play.controls = true; play.hidden = true;
+  box.querySelector('label').hidden = true;
+  box.append(b, said, play);
+  let rec, stop;
+  b.addEventListener('click', async () => {
+    if (rec?.state === 'recording') return rec.stop();
+    try {
+      const sound = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [];
+      rec = new MediaRecorder(sound);
+      rec.ondataavailable = e => e.data.size && parts.push(e.data);
+      rec.onstop = () => {
+        clearTimeout(stop); sound.getTracks().forEach(t => t.stop());
+        const type = rec.mimeType || 'audio/webm', put = new DataTransfer();
+        put.items.add(new File(parts, type.includes('mp4') ? 'voice.m4a' : type.includes('ogg') ? 'voice.ogg' : 'voice.webm', { type }));
+        file.files = put.files; play.src = URL.createObjectURL(file.files[0]); play.hidden = false;
+        b.textContent = 'Speak again'; said.textContent = 'Recorded. Now choose Write it down.';
+      };
+      rec.start(); b.textContent = 'Stop'; said.textContent = 'We are listening. Two minutes at most.';
+      stop = setTimeout(() => rec.state === 'recording' && rec.stop(), 120000);
+    } catch { said.textContent = 'Allow the microphone for this page, or type it.'; }
+  });
+});

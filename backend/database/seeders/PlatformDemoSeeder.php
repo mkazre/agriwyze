@@ -24,7 +24,7 @@ class PlatformDemoSeeder extends Seeder
             return;
         }
         $admin = User::create(['name' => 'Platform Admin', 'email' => 'admin@farm.test', 'password' => 'agriwyze-admin-2026']);
-        $admin->forceFill(['is_super' => true, 'level' => 3])->save();
+        $admin->forceFill(['is_super' => true, 'level' => 3, 'email_verified_at' => now()])->save();
         Hq::farm()->users()->syncWithoutDetaching([$admin->id => ['role' => 'owner']]);
         PlatformSetting::get('pay_details') ?: PlatformSetting::put('pay_details', "Example only, not a real account:\nBank: Example Bank, account 000000\nEcoCash merchant: 000000");
 

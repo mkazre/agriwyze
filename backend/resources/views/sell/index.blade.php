@@ -1,0 +1,12 @@
+@extends('layouts.admin')
+@section('title', 'Sell')
+@section('actions')<a class="btn alt" href="/market">See the market</a><a class="btn" href="/admin/market/new">{{ icon('plus', 18) }} Put something up for sale</a>@endsection
+@section('body')
+<div class="stack">
+@unless($set['phone'] ?? null)<div class="card nudge"><span class="ic">{{ icon('phone', 24) }}</span><div><span class="small">Do this first</span><h2>How do buyers reach and pay you?</h2><p>They see it only after you have agreed on an order.</p></div><a class="btn gold" href="/admin/market/how">Fill it in</a></div>@endunless
+<div class="grid g4"><a class="card stat" href="/admin/market/orders"><span>Waiting for your answer</span><b>{{ $waiting }}</b></a><a class="card stat" href="/admin/market/orders?show=open"><span>To hand over</span><b>{{ $open }}</b></a><a class="card stat" href="/admin/market/chats"><span>New messages</span><b>{{ $chats }}</b></a><div class="card stat"><span>Sold in 90 days</span><b>{{ money($sum) }}</b></div><div class="card stat"><span>Your name with buyers</span><b class="fact">{{ $name['stars'] ? $name['stars'].' of 5' : 'No ratings yet' }}</b></div></div>
+@if($wants)<a class="card tile" href="/admin/market/wanted"><span class="ic">{{ icon('search', 24) }}</span><span><strong>{{ $wants }} {{ Str::plural('buyer', $wants) }} {{ $wants === 1 ? 'looks' : 'look' }} for what you farm</strong><br><span class="small muted">Answer with something you sell.</span></span></a>@endif
+@if($list->isEmpty())<div class="card empty"><p>Nothing up for sale yet. Start from a batch and most of it is filled in for you.</p><a class="btn" href="/admin/market/new">Put something up for sale</a></div>
+@else<div class="card scroll"><table class="stacks"><thead><tr><th>What</th><th>Price</th><th>Left</th><th>Seen</th><th></th></tr></thead><tbody>@foreach($list as $l)<tr><td><a href="/admin/market/{{ $l->id }}"><strong>{{ $l->title }}</strong></a> @if($l->waiting)<span class="tag critical">{{ $l->waiting }} to answer</span>@endif</td><td data-label="Price">{{ money($l->price) }} a {{ $l->unit }}</td><td data-label="Left">{{ units($l->quantity, $l->unit) }}</td><td data-label="Seen">{{ $l->views }}</td><td><span class="tag {{ ['live' => 'good', 'hidden' => 'critical'][$l->status] ?? '' }}">{{ $l::STATUS[$l->status] }}</span></td></tr>@endforeach</tbody></table></div>{{ $list->links('parts.pages') }}@endif
+<p><a href="/admin/market/how">How I sell: phone, payment and delivery</a></p></div>
+@endsection

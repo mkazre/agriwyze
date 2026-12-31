@@ -24,7 +24,7 @@ class Farm extends Model
         });
     }
 
-    protected $casts = ['onboarded_at' => 'datetime', 'enterprises' => 'array', 'books_locked_until' => 'date', 'hectares' => 'float'];
+    protected $casts = ['onboarded_at' => 'datetime', 'enterprises' => 'array', 'market' => 'array', 'share_signs' => 'boolean', 'books_locked_until' => 'date', 'hectares' => 'float'];
 
     public function users()
     {

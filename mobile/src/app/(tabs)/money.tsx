@@ -33,6 +33,7 @@ export default function Money() {
   return (
     <Screen>
       <Kpis items={[k('Cash on hand', farm.money.cash), k('Profit this month', farm.money.profit), k('Income this month', farm.money.income), k('Costs this month', farm.money.cost)]} />
+      {has('receipts') && <Button kind="lime" icon="scan" title="Scan a receipt" onPress={() => go(pageLink('/admin/receipts'))} />}
       <Row>{links.some(l => l.url === '/admin/finance/invoices/sale') && <Button icon="plus" title="New sale" onPress={() => go(pageLink('/admin/finance/invoices/sale/new'))} />}{links.some(l => l.url === '/admin/finance/invoices/purchase') && <Button kind="alt" icon="plus" title="New purchase" onPress={() => go(pageLink('/admin/finance/invoices/purchase/new'))} />}</Row>
       <Card title="Add money in or out">
         {note && <Note tone={note[0]}>{note[1]}</Note>}

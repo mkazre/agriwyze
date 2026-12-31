@@ -2,6 +2,7 @@ import { Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800Ext
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { FarmProvider, useFarm } from '@/lib/farm';
+import { Taps } from '@/lib/push';
 import { HelpProvider } from '@/help';
 import { C, F } from '@/ui';
 
@@ -12,7 +13,8 @@ function Routes() {
     <Stack screenOptions={{ headerTintColor: C.ink, headerStyle: { backgroundColor: C.bg }, headerShadowVisible: false, headerTitleStyle: { fontFamily: F.heavy }, headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Protected guard={state === 'in'}><Stack.Screen name="(tabs)" options={{ headerShown: false }} /></Stack.Protected>
       <Stack.Protected guard={state === 'hq'}><Stack.Screen name="hq" options={{ headerShown: false }} /></Stack.Protected>
-      <Stack.Protected guard={state === 'in' || state === 'hq'}><Stack.Screen name="page" options={{ title: '' }} /></Stack.Protected>
+      <Stack.Protected guard={state === 'buy'}><Stack.Screen name="buy" options={{ headerShown: false }} /></Stack.Protected>
+      <Stack.Protected guard={state === 'in' || state === 'hq' || state === 'buy'}><Stack.Screen name="page" options={{ title: '' }} /></Stack.Protected>
       <Stack.Protected guard={state === 'in'}>
         <Stack.Screen name="cycle/[id]" options={{ title: 'Daily record' }} />
         <Stack.Screen name="scan/[id]" options={{ title: 'Doctor' }} />
@@ -48,5 +50,5 @@ export default function Layout() {
   const [ready, failed] = useFonts({ Manrope_500Medium, Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold });
   // If a font cannot load, carry on with the phone's own.
   if (!ready && !failed) return null;
-  return <FarmProvider><StatusBar style="dark" /><HelpProvider><Routes /></HelpProvider></FarmProvider>;
+  return <FarmProvider><StatusBar style="dark" /><HelpProvider><Routes /><Taps /></HelpProvider></FarmProvider>;
 }
