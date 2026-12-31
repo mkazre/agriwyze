@@ -23,7 +23,7 @@ class AuthController extends Controller
 {
     public static function rules(): array
     {
-        return ['name' => 'required|string|max:120', 'email' => 'required|email|max:190|unique:users', 'password' => ['required', Password::min(8)], 'farm' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'purpose' => ['nullable', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['nullable', Rule::in(array_keys(config('farm.experience')))], 'package' => ['nullable', Rule::exists('packages', 'slug')->where('public', true)]];
+        return ['timezone' => 'nullable|string|max:64', 'name' => 'required|string|max:120', 'email' => 'required|email|max:190|unique:users', 'password' => ['required', Password::min(8)], 'farm' => 'required|string|max:120', 'region' => 'nullable|string|max:120', 'purpose' => ['nullable', Rule::in(array_keys(config('farm.purposes')))], 'experience' => ['nullable', Rule::in(array_keys(config('farm.experience')))], 'package' => ['nullable', Rule::exists('packages', 'slug')->where('public', true)]];
     }
 
     /** Creates the person, their farm, its address and the free trial. */
@@ -32,7 +32,7 @@ class AuthController extends Controller
         return \Illuminate\Support\Facades\DB::transaction(function () use ($d) {
             $user = User::create(['name' => $d['name'], 'email' => strtolower($d['email']), 'password' => $d['password']]);
             $user->forceFill(['level' => ($d['experience'] ?? 'new') === 'experienced' ? 3 : 1])->save();
-            $farm = app(FarmSetup::class)->create($user, ['name' => $d['farm'], 'region' => $d['region'] ?? null, 'purpose' => $d['purpose'] ?? 'both', 'experience' => $d['experience'] ?? 'new'], isset($d['package']) ? Package::where('slug', $d['package'])->first() : null);
+            $farm = app(FarmSetup::class)->create($user, ['name' => $d['farm'], 'region' => $d['region'] ?? null, 'purpose' => $d['purpose'] ?? 'both', 'experience' => $d['experience'] ?? 'new'] + (! in_array($d['timezone'] ?? '', timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true) ? [] : ['timezone' => $d['timezone']]), isset($d['package']) ? Package::where('slug', $d['package'])->first() : null);
 
             return [$user, $farm];
         });

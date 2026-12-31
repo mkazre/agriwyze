@@ -123,7 +123,7 @@ class PlatformTest extends TestCase
     public function test_every_other_page_and_report_opens(): void
     {
         [$user] = $this->farm();
-        foreach (['/', '/features', '/login', '/register', '/tools/break-even'] as $url) {
+        foreach (['/', '/features', '/login', '/register', '/calculators', '/packages', '/store', '/information'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->actingAs($user);

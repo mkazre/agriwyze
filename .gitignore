@@ -8,3 +8,6 @@ Thumbs.db
 *.sqlite-journal
 node_modules/
 vendor/
+
+# The logo files as they were sent
+/agriwyze-logos.zip

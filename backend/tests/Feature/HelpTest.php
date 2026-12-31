@@ -187,10 +187,10 @@ class HelpTest extends TestCase
         $this->postJson('/api/v1/journey', ['do' => 'tour-done'])->assertOk();
     }
 
-    public function test_website_visitors_get_explanations_but_not_the_ai(): void
+    public function test_website_visitors_get_neither_the_explanations_nor_the_ai(): void
     {
-        $this->postJson('/explain', ['text' => 'Keep litter dry. Wet litter brings ammonia.'])->assertOk()->assertJsonPath('topic.key', 'ammonia')->assertJsonMissingPath('chat');
-        $this->get('/feeding/broilers')->assertOk()->assertSee('data-url="/explain"', false)->assertSee('data-help=', false);
+        $this->postJson('/explain', ['text' => 'Keep litter dry. Wet litter brings ammonia.'])->assertNotFound();
+        $this->get('/feeding')->assertOk()->assertDontSee('data-help=', false);
         $this->postJson('/admin/help/ask', ['text' => 'x', 'question' => 'y'])->assertUnauthorized();
     }
 

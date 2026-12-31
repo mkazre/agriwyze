@@ -23,14 +23,6 @@ class HelpController extends Controller
         return ['topic' => $key ? Help::topic($key) : null, 'chat' => app(Access::class)->has('help.chat')];
     }
 
-    /** The same explanations for visitors to the website. The AI and tickets need an account. */
-    public function explain(Request $request)
-    {
-        $key = Help::find($request->validate(['text' => 'required|string|max:3000'])['text']);
-
-        return ['topic' => $key ? Help::topic($key) : null];
-    }
-
     public function topics()
     {
         return ['topics' => Help::all()];

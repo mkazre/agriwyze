@@ -8,4 +8,6 @@ class Lead extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = ['done_at' => 'datetime'];
+
 }

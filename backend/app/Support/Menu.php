@@ -76,6 +76,7 @@ class Menu
                 ['/admin/support', 'Help tickets', null, 'chat', null, 1, 'Ask our team anything. We read every ticket and answer here.'],
                 ['/admin/information', 'About our information', null, 'book', null, 1, 'Where our figures come from, and how your data is used.'],
                 ['/admin/farms', 'Your farms', null, 'home', null, 1, 'Open another of your farms, or add one. Each stands on its own.'],
+                ['/admin/emails', 'Emails', null, 'mail', null, 1, 'Your morning plan, reminders, warnings and weekly report by email: which ones, and at what time.'],
                 ['/admin/settings', 'Settings', 'settings', 'sliders', null, 1, 'Farm details, and the people who may sign in.'],
                 ['/admin/billing', 'Billing', 'settings', 'wallet', null, 1, 'Your package, what you have used, and payments.'],
             ]],
@@ -112,6 +113,7 @@ class Menu
             'Customers' => ['users', [
                 ['/platform/customers', 'Customers', null, 'users', null, 1, 'Every customer\'s instance: package, use, limits, pause or extend.'],
                 ['/platform/tickets', 'Help tickets', null, 'mail', null, 1, 'Questions the AI could not answer, or that people sent to you. Answer them here.'],
+                ['/platform/messages', 'Website messages', null, 'chat', null, 1, 'What visitors wrote on the Contact us page of the website.'],
                 ['/platform/builds', 'Build requests', null, 'home', null, 1, 'Farm plans that customers want us to build. Send them a price here.'],
                 ['/platform/payments', 'Payments', null, 'wallet', null, 1, 'Every payment. Approve bank transfers and mobile money here.'],
                 ['/platform/reports', 'Reported posts', null, 'chat', null, 1, 'Community posts and comments that people have reported.'],
@@ -128,7 +130,8 @@ class Menu
                 ['/platform/books', 'Company books', null, 'book', null, 1, 'Your own full accounts: subscriptions, store sales, bills, tax and reports.'],
             ]],
             'Settings' => ['sliders', [
-                ['/platform/settings', 'Settings', null, 'sliders', null, 1, 'Company details, payment instructions, tax and who else is an administrator.'],
+                ['/platform/settings', 'Settings', null, 'sliders', null, 1, 'Company details, the email address we send from, payment instructions, tax and who else is an administrator.'],
+                ['/platform/backups', 'Backups', null, 'box', null, 1, 'A copy of everything each night, and where the copy outside the server is kept.'],
             ]],
         ];
     }

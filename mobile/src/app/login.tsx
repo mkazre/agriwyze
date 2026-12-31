@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, useFarm } from '@/lib/farm';
-import { Button, C, Card, F, Field, Icon, Note, T } from '@/ui';
+import { Button, C, Card, F, Field, Note, T } from '@/ui';
 
 /** The email is all we need to find the farm. Nobody types a web address. */
 export default function Login() {
@@ -21,7 +21,7 @@ export default function Login() {
   return (
     <ScrollView style={{ backgroundColor: C.deep }} automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, paddingTop: top + 48, gap: 20, width: '100%', maxWidth: 480, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
       <StatusBar style="light" />
-      <View style={{ gap: 8 }}><View style={{ width: 56, height: 56, borderRadius: 17, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' }}><Icon name="leaf" size={32} /></View><Text accessibilityRole="header" style={{ color: '#fff', fontSize: 34, fontFamily: F.heavy }}>Agriwyze</Text><Text style={{ color: '#c3d2ca', fontSize: 17, fontFamily: F.medium }}>For the farm that feeds your family, and the farm that is your business.</Text></View>
+      <View style={{ gap: 8 }}><Image source={require('../../assets/logo-white.png')} accessibilityRole="header" accessibilityLabel="Agriwyze" resizeMode="contain" style={{ width: 206, height: 40, marginBottom: 6 }} /><Text style={{ color: '#c3d2ca', fontSize: 17, fontFamily: F.medium }}>For the farm that feeds your family, and the farm that is your business.</Text></View>
       <Card title={way === 'new' ? 'Create your farm' : way === 'code' ? 'Enter the code' : 'Sign in'}>
         {note && <Note tone={note[0]}>{note[1]}</Note>}
         {way === 'new' && <><Field label="Your name" value={f.name} onChangeText={set('name')} autoComplete="name" /><Field label="Farm name" value={f.farm} onChangeText={set('farm')} placeholder="Your surname is fine" /></>}

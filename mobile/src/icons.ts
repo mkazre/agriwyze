@@ -74,5 +74,6 @@ export const ICONS = {
   truck: 'M2 6h12v11H2zM14 10h4l4 4v3h-8M5 17.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 17.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
   flag: 'M5 21V4h13l-3 4 3 4H5',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
 } as const;
 export type IconName = keyof typeof ICONS;

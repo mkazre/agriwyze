@@ -49,7 +49,7 @@ class FarmsController extends Controller
                 throw ValidationException::withMessages(['name' => 'You have '.self::UNPAID.' farms that are not paid for yet. Pay for one of them first, then add another.']);
             }
 
-            return $setup->create($u, ['name' => trim($d['name'])], isset($d['package']) ? Package::where('slug', $d['package'])->first() : null);
+            return $setup->create($u, ['name' => trim($d['name'])] + (($zone = $u->farms()->value('timezone')) ? ['timezone' => $zone] : []), isset($d['package']) ? Package::where('slug', $d['package'])->first() : null);
         });
 
         return $request->is('api/*') ? response()->json(['id' => $farm->id, 'farms' => self::short($u)], 201) : AuthController::change($request, $u, $farm);

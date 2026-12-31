@@ -254,10 +254,10 @@ class GuidedFarmTest extends TestCase
     public function test_the_builder_draws_prices_and_sends_a_request_that_we_answer(): void
     {
         [$user, $farm] = $this->farm();
-        $this->get('/builder')->assertOk()->assertSee('Fish');
-        $this->get('/builder/fish?heads=3000')->assertOk()->assertSee('<svg', false)->assertSee('Bill of materials');
-        $this->get('/builder/unicorns')->assertNotFound();
-        $this->actingAs($user)->get('/admin/builder')->assertOk();
+        $this->get('/builder/fish?heads=3000')->assertRedirect('/builder');
+        $this->actingAs($user)->get('/admin/builder')->assertOk()->assertSee('Fish');
+        $this->get('/admin/builder/fish?heads=3000')->assertOk()->assertSee('<svg', false)->assertSee('Bill of materials');
+        $this->get('/admin/builder/unicorns')->assertNotFound();
         $this->get('/admin/builder/fish?heads=3000')->assertOk()->assertSee('Let us build it for you');
         $this->assertStringContainsString('Total', $this->get('/admin/builder/fish?heads=3000&csv=1')->streamedContent());
         $this->post('/admin/builder/fish', ['heads' => 3000, 'do' => 'request'])->assertSessionHasErrors(['phone', 'place']);

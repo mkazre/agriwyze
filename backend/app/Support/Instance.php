@@ -39,6 +39,12 @@ class Instance
         return "{$base['scheme']}://{$host}{$port}{$path}";
     }
 
+    /** A link for emails. It opens the right farm, also for someone who has several. */
+    public static function open(Farm $farm, string $path = '/admin'): string
+    {
+        return self::on() ? self::url($farm, $path) : self::central("/go/{$farm->id}?to=".rawurlencode($path));
+    }
+
     public static function central(string $path = '/'): string
     {
         return rtrim(config('app.url'), '/').$path;

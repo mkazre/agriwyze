@@ -1,0 +1,1 @@
+<a class="card tile inside" href="{{ $p['path'] }}"><span class="ic">{{ icon($p['icon'], 26) }}</span><span><strong>{{ $p['name'] }}</strong><br><span class="muted">{{ $p['short'] }}</span></span></a>

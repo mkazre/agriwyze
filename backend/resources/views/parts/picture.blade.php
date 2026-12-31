@@ -1,0 +1,2 @@
+@php([$ow, $oh, $big, $small] = ['farmers' => [1385, 1998, 900, 520], 'goats' => [2419, 906, 1100, 560], 'cattle' => [2454, 770, 1100, 560], 'chickens' => [2534, 876, 1100, 560]][$name])
+<img class="{{ $class ?? 'cutout' }}" src="/img/{{ $name }}-{{ $small }}.webp" srcset="/img/{{ $name }}-{{ $small }}.webp {{ $small }}w, /img/{{ $name }}-{{ $big }}.webp {{ $big }}w" sizes="{{ $sizes ?? '(max-width: 640px) 90vw, 540px' }}" width="{{ $big }}" height="{{ round($big * $oh / $ow) }}" alt="{{ $alt ?? '' }}" @if($eager ?? false) fetchpriority="high" @else loading="lazy" @endif>

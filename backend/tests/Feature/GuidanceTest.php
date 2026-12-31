@@ -138,11 +138,11 @@ class GuidanceTest extends TestCase
         $this->post('/admin/season/11');
         $this->assertSame($n, Task::count());
         $this->assertGreaterThan(0, $n);
-        foreach (['/feeding', '/feeding/dairy?heads=100', '/feeding/fish?fish_g=50', '/seasons', '/seasons/6'] as $url) {
+        foreach (['/admin/feeding', '/admin/feeding/dairy?heads=100', '/admin/feeding/fish?fish_g=50', '/admin/season', '/admin/season/6'] as $url) {
             $this->get($url)->assertOk();
         }
-        $this->get('/feeding/maize')->assertNotFound();
-        $this->get('/seasons/13')->assertNotFound();
+        $this->get('/admin/feeding/maize')->assertNotFound();
+        $this->get('/admin/season/13')->assertNotFound();
     }
 
     public function test_community_posts_photos_and_comments_without_leaking_details(): void

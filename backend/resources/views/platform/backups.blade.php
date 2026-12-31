@@ -1,0 +1,23 @@
+@extends('layouts.admin')
+@section('title', 'Backups')
+@section('body')
+@php($at = isset($last['at']) ? \Illuminate\Support\Carbon::parse($last['at']) : null)
+<div class="stack"><p class="muted">Every night we make a copy of the whole database and check that it can be read. Copies are locked with your recovery key.</p>
+<div class="grid g4"><div class="card stat"><span>Last copy</span><b class="fact">{{ $at ? $at->diffForHumans() : 'None yet' }}</b><small>{{ $at ? $at->format('j M Y, H:i').', '.number_format($last['rows']).' records' : 'The first one comes tonight' }}</small></div>
+<div class="card stat"><span>Outside the server</span><b class="fact">{{ $last['away'] ?? false ? 'Yes' : 'Not yet' }}</b><span class="tag {{ $last['away'] ?? false ? 'good' : 'warning' }}">{{ $last['away'] ?? false ? 'Safe' : 'Set it up below' }}</span></div>
+<div class="card stat"><span>Kept here</span><b class="fact">{{ count($files) }} {{ count($files) === 1 ? 'copy' : 'copies' }}</b><small>for {{ \App\Services\Backup::DAYS_HERE }} days</small></div></div>
+@if(! empty($last['note']))<div class="note warn">{{ $last['note'] }}</div>@endif
+@if(session('recovery'))<div class="card nudge"><span class="ic">{{ icon('lock', 24) }}</span><div><span class="small">Your recovery key. Write it down now</span><h2 style="overflow-wrap:anywhere">{{ session('recovery') }}</h2><p>Keep it on paper or in a password manager, and not in the same place as the copies. Without it, nobody can open them, not even us.</p></div></div>@endif
+<div class="cols"><div class="stack">
+<div class="card"><h2>A copy outside the server</h2><p class="muted">If the hosting account is ever lost, this copy brings everything back, photos too. Open an account at a storage service, make a private bucket and a key for it, and fill in what they give you. Any service that works like Amazon S3 will do.</p>
+<form method="post" class="fields">@csrf
+<label class="wide">Address of the service (endpoint)<input type="url" name="s3_endpoint" value="{{ old('s3_endpoint', $set['s3_endpoint'] ?? '') }}" placeholder="https://s3.eu-central-003.example.com"></label>
+<label>Region<input name="s3_region" value="{{ old('s3_region', $set['s3_region'] ?? '') }}" placeholder="eu-central-003"></label><label>Bucket name<input name="s3_bucket" value="{{ old('s3_bucket', $set['s3_bucket'] ?? '') }}"></label>
+<label>Key ID<input name="s3_id" autocomplete="off" value="{{ old('s3_id', $set['s3_id'] ?? '') }}"></label><label>Secret key<input type="password" name="s3_secret" autocomplete="new-password" placeholder="{{ filled($set['s3_secret'] ?? null) ? 'Saved. Type only to change it' : '' }}"></label>
+<label class="wide">Also email the nightly copy to (while it is small)<input type="email" name="backup_email" value="{{ old('backup_email', $set['backup_email'] ?? '') }}" placeholder="An address that is not on this server"></label>
+<button class="btn">Save and test</button></form></div>
+<div class="card"><h2>Copies on this server</h2><ul class="list">@forelse($files as $f)<li><span>{{ \Illuminate\Support\Carbon::createFromTimestamp($f['at'])->format('j M Y, H:i') }}<br><span class="small muted">{{ number_format($f['size'] / 1024) }} KB</span></span><a class="btn sm alt" href="/platform/backups/{{ $f['name'] }}">Download</a></li>@empty<li class="muted">None yet.</li>@endforelse</ul></div></div>
+<div class="stack"><div class="card"><h2>Make one now</h2><p>It starts within a minute, and takes about a minute more.</p><form method="post" action="/platform/backups/now">@csrf<button class="btn alt">Make a copy now</button></form></div>
+<div class="card"><h2>Recovery key</h2><p>Every copy is locked with it. Type your own password to see it.</p><form method="post" action="/platform/backups/key" class="fields">@csrf<label class="wide">Your password<input type="password" name="password" required autocomplete="current-password"></label><button class="btn alt">Show the key</button></form></div>
+<div class="card"><h2>To put a copy back</h2><ol style="padding-left:20px;margin:0"><li>In the File Manager, put the copy in the folder <code>agriwyze-app/storage/app/backups</code>, if it is not there already.</li><li>In the folder <code>agriwyze-app</code>, make a file called <code>restore-needed</code>. On its first line write the name of the copy. On a new server, write the recovery key on the second line.</li><li>Within a minute the site closes, everything is put back, and the site opens again. The result is in <code>storage/logs/setup.txt</code>.</li></ol><p class="small muted">All that was entered after that copy is replaced. The present state is saved first.</p></div></div></div></div>
+@endsection

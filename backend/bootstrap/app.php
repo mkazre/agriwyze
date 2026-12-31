@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [\App\Http\Middleware\KnownHost::class]);
         // The address is checked before anyone is asked to sign in.
         $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: \App\Http\Middleware\KnownHost::class);
-        $middleware->validateCsrfTokens(except: ['pay/paynow']);
+        $middleware->validateCsrfTokens(except: ['pay/paynow', 'emails/stop/*']);
         // Only our own domain and customers' addresses under it are answered.
         $middleware->trustHosts(at: fn () => ['^(.+\.)?'.preg_quote((string) config('farm.domain')).'$'], subdomains: false);
         $middleware->redirectGuestsTo('/login');

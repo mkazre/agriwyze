@@ -34,16 +34,6 @@ class BuilderController extends Controller
     }
 
     // ---- Website ---------------------------------------------------------------
-    public function publicIndex()
-    {
-        return view('site.builder', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'plan' => null, 'type' => null]);
-    }
-
-    public function publicShow(Request $request, string $type)
-    {
-        return view('site.builder', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'type' => $this->type($type), 'plan' => $this->builder->make($type, $this->input($request, $type))]);
-    }
-
     // ---- Farm ---------------------------------------------------------------------
     public function index(Request $request)
     {

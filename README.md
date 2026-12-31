@@ -97,7 +97,9 @@ Follow `docs/go-live.md`. Also:
 
 - Use MySQL or PostgreSQL, HTTPS, `APP_ENV=production` and `APP_DEBUG=false`. The full test suite passes on SQLite and MariaDB 10.11. For cPanel hosting, see `deploy/cpanel/README.md`.
 - Do not seed the demo account.
-- Keep the queue worker running under a supervisor, and set up database backups.
+- Keep two queue workers running under a supervisor: `--queue=default,mail` and `--queue=doctor`. Scans take minutes and have their own line.
+- Emails: fill in the mailbox under Administration, Settings. Farm emails (`app/Services/Updates.php`) start only once it is set.
+- Backups: a locked copy is made each night (`app/Services/Backup.php`). Set storage outside the server under Administration, Backups, and write the recovery key down.
 - Release builds of the phone app need an `https://` API address.
 - Have an accountant check tax rates, wage deductions and invoice rules. PAYE, NSSA and ZIMRA fiscal devices are not built.
 - Have a vet and an agronomist check every dose in `backend/config/medicines.php` and the programme in `backend/config/health.php`. This must happen before real customers use them.

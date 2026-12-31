@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController as Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController as Billing;
 use App\Http\Controllers\BuilderController as Build;
+use App\Http\Controllers\EmailsController as Emails;
 use App\Http\Controllers\HealthController as Health;
 use App\Http\Controllers\InsightController as Insight;
 use App\Http\Controllers\HelpController as Help;
@@ -33,15 +34,21 @@ Route::get('enter', [AuthController::class, 'arrive'])->middleware('throttle:30,
 Route::get('features', [Site::class, 'features']);
 Route::get('information', [Site::class, 'information']);
 Route::get('map', [Site::class, 'map'])->middleware('throttle:60,1');
-Route::get('builder', [Build::class, 'publicIndex']);
-Route::get('builder/{type}', [Build::class, 'publicShow'])->middleware('throttle:60,1');
-Route::get('tools/{key}', [Site::class, 'tool']);
-Route::post('explain', [Help::class, 'explain'])->middleware('throttle:60,1');
-Route::get('feeding/{type?}', [Guide::class, 'publicFeeding']);
-Route::get('seasons/{month?}', [Guide::class, 'publicSeason'])->whereNumber('month');
+// The tools themselves open only after signing in. These pages explain them. Old deep links lead inside for members.
+foreach (['feeding', 'seasons', 'builder', 'calculators'] as $what) {
+    Route::get($what, [Site::class, 'inside'])->defaults('what', $what);
+}
+Route::get('feeding/{one}', [Site::class, 'within'])->defaults('what', 'feeding');
+Route::get('seasons/{one}', [Site::class, 'within'])->defaults('what', 'seasons');
+Route::get('builder/{one}', [Site::class, 'within'])->defaults('what', 'builder');
+Route::get('tools/{one?}', [Site::class, 'within'])->defaults('what', 'calculators');
+Route::get('contact', [Site::class, 'contact']);
+Route::post('contact', [Site::class, 'write'])->middleware('throttle:5,1');
 Route::get('community/photo/{post}/{n}', [Talk::class, 'photo'])->whereNumber(['post', 'n'])->middleware('signed:relative')->name('community.photo');
 Route::get('p/{code}', [Site::class, 'passport'])->middleware('throttle:60,1');
-Route::post('join', [Site::class, 'lead'])->middleware('throttle:5,1');
+
+Route::match(['get', 'post'], 'emails/stop/{farm}/{user}/{kind}', [Emails::class, 'stop'])->whereNumber(['farm', 'user'])->middleware(['signed:relative', 'throttle:30,1'])->name('email.stop');
+Route::get('go/{farm}', [Emails::class, 'go'])->whereNumber('farm')->middleware('auth');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthController::class, 'form'])->name('login');
@@ -84,6 +91,8 @@ Route::prefix('platform')->middleware(['auth', 'super'])->group(function () {
     Route::get('orders/{id}', [Hq::class, 'order'])->whereNumber('id');
     Route::get('orders/{id}/prescription', [Hq::class, 'prescription'])->whereNumber('id');
     Route::post('orders/{id}/{action}', [Hq::class, 'orderAction'])->whereNumber('id')->whereIn('action', ['packed', 'shipped', 'delivered', 'cancelled', 'approve', 'refuse']);
+    Route::get('messages', [Hq::class, 'messages']);
+    Route::post('messages/{id}', [Hq::class, 'messageDone'])->whereNumber('id');
     Route::get('tickets', [Support::class, 'inbox']);
     Route::get('tickets/{id}', [Support::class, 'read'])->whereNumber('id');
     Route::post('tickets/{id}', [Support::class, 'answer'])->whereNumber('id');
@@ -96,6 +105,13 @@ Route::prefix('platform')->middleware(['auth', 'super'])->group(function () {
     Route::get('settings', [Hq::class, 'settings']);
     Route::post('settings', [Hq::class, 'saveSettings']);
     Route::post('settings/admin', [Hq::class, 'admin']);
+    Route::post('settings/mail', [Hq::class, 'saveMail']);
+    Route::post('settings/mail/test', [Hq::class, 'testMail'])->middleware('throttle:10,1');
+    Route::get('backups', [Hq::class, 'backups']);
+    Route::post('backups', [Hq::class, 'saveBackups']);
+    Route::post('backups/now', [Hq::class, 'backupNow'])->middleware('throttle:4,1');
+    Route::post('backups/key', [Hq::class, 'backupKey'])->middleware('throttle:10,1');
+    Route::get('backups/{name}', [Hq::class, 'backupFile'])->where('name', '[\w.-]+');
 });
 
 Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
@@ -201,6 +217,9 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
     Route::post('devices', [Admin::class, 'storeDevice']);
     Route::get('devices/{id}', [Admin::class, 'device'])->whereNumber('id');
 
+    Route::get('emails', [Emails::class, 'index']);
+    Route::post('emails', [Emails::class, 'save']);
+    Route::post('emails/sample', [Emails::class, 'sample'])->middleware('throttle:6,60');
     Route::get('settings', [Admin::class, 'settings']);
     Route::post('settings', [Admin::class, 'saveSettings']);
     Route::get('farms', [Farms::class, 'index']);

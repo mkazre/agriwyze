@@ -25,14 +25,14 @@
 <title>@yield('title') - {{ config('farm.brand') }}</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="{{ asset_v('css/app.css') }}">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <div class="shell">
 <div class="side" id="menu">
 <nav class="rail" aria-label="Sections">
-<a class="brand" href="{{ $home }}" aria-label="{{ config('farm.brand') }}, home">@include('parts.mark')</a>
+<a class="brand" href="{{ $home }}" aria-label="{{ config('farm.brand') }}, home">@include('parts.mark', ['size' => 44])</a>
 @foreach($nav as $name => [$glyph, $links])<a href="{{ $links[0][0] }}" data-section="{{ $name }}" @class(['on' => $name === $here])>{{ icon($glyph, 22) }}<span>{{ $name }}</span></a>@endforeach
 </nav>
 <nav class="panel" aria-label="Menu">
@@ -74,6 +74,6 @@
 <form class="ticket" method="post" action="/admin/support" hidden>@csrf<input type="hidden" name="about"><input type="hidden" name="thread"><label>Ask our team<textarea name="body" required maxlength="5000" placeholder="Tell us what you need. A person will read it and answer you here."></textarea></label><button class="btn">Send help ticket</button></form>
 <p class="small"><button type="button" class="link" data-ticket>Send a help ticket to our team instead</button></p>
 </dialog>@endunless
-<script src="/js/app.js" defer></script>
+<script src="{{ asset_v('js/app.js') }}" defer></script>
 </body>
 </html>

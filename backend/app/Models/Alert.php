@@ -4,6 +4,11 @@ namespace App\Models;
 
 class Alert extends FarmModel
 {
+    protected static function booted(): void
+    {
+        static::created(fn (self $a) => \App\Services\Updates::alert($a));
+    }
+
     protected $casts = ['resolved_at' => 'datetime'];
 
     public function rule()

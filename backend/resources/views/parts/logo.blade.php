@@ -1,0 +1,1 @@
+<img class="logo" src="/img/agriwyze-logo-{{ $tone ?? 'colour' }}.svg" width="{{ $w ?? 154 }}" height="{{ round(($w ?? 154) * (($tone ?? 'colour') === 'white' ? 120 / 488 : 120 / 506)) }}" alt="{{ config('farm.brand') }}">

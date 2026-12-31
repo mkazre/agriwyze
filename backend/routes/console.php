@@ -36,6 +36,70 @@ Artisan::command('agriwyze:weather', function () {
 // Soil, pictures, fires, prices and rates, each when it is time.
 Artisan::command('agriwyze:live', fn (\App\Services\Live\Live $live) => $this->info($live->refresh().' things looked at'))->purpose('Asks for new open data about each farm\'s place');
 
+// Each minute: the morning plans, reminders, evening checks and weekly reports that are due now, in each farm's own time.
+Artisan::command('agriwyze:emails', function (\App\Services\Updates $updates) {
+    if (! \App\Support\Postman::ready()) {
+        return; // no mailbox yet, and nothing old is sent once there is one
+    }
+    $this->info($updates->due().' emails in line');
+    if (now()->minute === 11) {
+        \Illuminate\Support\Facades\DB::table('farm_mails')->where('created_at', '<', now()->subDays(45))->delete();
+    }
+})->purpose('Puts the farm emails that are due in line');
+
+Artisan::command('agriwyze:backup', function (\App\Services\Backup $backup) {
+    $r = $backup->run();
+    $this->info("{$r['name']}: {$r['rows']} records".($r['away'] ? ', also outside the server.' : ', on this server only.')." {$r['note']}");
+})->purpose('Makes a locked copy of the database, and sends it to storage outside the server');
+
+// Gives 2 when nothing was touched, so that the site can simply open again.
+Artisan::command('agriwyze:restore {name} {--key=}', function (string $name, \App\Services\Backup $backup) {
+    try {
+        $key = $this->option('key') ?: \App\Services\Backup::key();
+        $file = \App\Services\Backup::folder().'/'.basename($name);
+        if (! is_file($file)) {
+            $bucket = \App\Support\Bucket::make() ?? throw new RuntimeException("The file {$name} is not in storage/app/backups.");
+            $bucket->get('database/'.basename($name), $file);
+        }
+        $backup->check($file, $key);
+        $safe = null;
+        try {
+            $own = \App\Services\Backup::key();
+            $this->info('The present state was saved first: '.($safe = $backup->run()['name']));
+        } catch (Throwable) {
+            $this->warn('The present state could not be saved. Going on with the restore.');
+        }
+    } catch (Throwable $e) {
+        $this->error($e->getMessage().' Nothing was changed.');
+
+        return 2;
+    }
+    try {
+        $steps = $backup->restore($file, $key);
+    } catch (Throwable $e) {
+        $this->error(\Illuminate\Support\Str::limit($e->getMessage(), 300));
+        if (! $safe) {
+            return 1;
+        }
+        $backup->restore(\App\Services\Backup::folder().'/'.$safe, $own);
+        $this->error('The copy did not fit. Everything was put back as it was before.');
+
+        return 2;
+    }
+    $this->info($steps.' steps put back from '.$name);
+    try {
+        if ($bucket = \App\Support\Bucket::make()) {
+            $this->info($backup->photosBack($bucket, $key).' photos brought back');
+        }
+    } catch (Throwable $e) {
+        $this->warn('Photos: '.$e->getMessage());
+    }
+
+    return 0;
+})->purpose('Puts a copy of the database back');
+
+Schedule::command('agriwyze:emails')->everyMinute()->withoutOverlapping(10);
+Schedule::command('agriwyze:backup')->dailyAt('00:20')->withoutOverlapping(180);
 Schedule::command('agriwyze:live')->cron('41 */3 * * *')->withoutOverlapping();
 Schedule::command('agriwyze:weather')->cron('17 */3 * * *')->withoutOverlapping();
 Schedule::command('agriwyze:daily')->dailyAt('04:30')->withoutOverlapping();

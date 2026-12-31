@@ -8,7 +8,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Every email we send: a title, a few lines and one button. */
+/** A short email: a title, a few lines and one button. */
 class Notice extends Mailable implements ShouldQueue
 {
     use Queueable;
@@ -25,6 +25,6 @@ class Notice extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(view: 'mail.notice');
+        return new Content(view: 'mail.page', text: 'mail.page-text', with: ['blocks' => [], 'preview' => $this->lines[0] ?? '', 'name' => null, 'why' => null, 'choose' => null, 'stop' => null]);
     }
 }

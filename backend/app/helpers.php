@@ -34,3 +34,11 @@ function help(string $text, ?int $cycle = null): HtmlString
 {
     return new HtmlString('<button type="button" class="help" data-help="'.e($text).'"'.($cycle ? ' data-cycle="'.$cycle.'"' : '').' aria-label="Explain this: '.e(\Illuminate\Support\Str::limit($text, 60)).'">?</button>');
 }
+
+/** The address of a file in "public" that changes whenever the file does, so that nobody keeps an old copy. */
+function asset_v(string $file): string
+{
+    static $seen = [];
+
+    return $seen[$file] ??= '/'.$file.'?v='.(@filemtime(public_path($file)) ?: 1);
+}

@@ -21,7 +21,11 @@ class RunDiagnosis implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public int $farmId, public int $diagnosisId) {}
+    public function __construct(public int $farmId, public int $diagnosisId)
+    {
+        // Its own line: a scan takes minutes, and must not hold up emails and weather.
+        $this->onQueue('doctor');
+    }
 
     public function handle(CurrentFarm $current, Doctor $doctor): void
     {

@@ -21,5 +21,15 @@ The app sits outside the web folder, so only the public files can be opened from
 
 ## Updates
 
-1. Back up the database first (cPanel, Backup).
+1. Make a copy first (Administration, Backups, or cPanel, Backup).
 2. Build with `--update`, which leaves the settings out. Upload and extract both files over the old ones. The site shows "being updated" until the cron job has finished.
+
+## Emails
+
+1. cPanel, Email Accounts: create `no-reply@<domain>` with a long password.
+2. Administration, Settings, "Email address we send from": the address, the password, the server name from "Connect Devices", port 465. Save, then send a test.
+3. cPanel, Email Deliverability: copy the SPF and DKIM records to wherever the domain's DNS is kept.
+
+## Putting a backup back
+
+Administration, Backups has the steps: a file called `restore-needed` in `agriwyze-app`, with the name of the copy on the first line and, on a new server, the recovery key on the second. `cron.php` does the rest.

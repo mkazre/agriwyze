@@ -33,11 +33,6 @@ class GuideController extends Controller
         return $id ? Cycle::where('enterprise', $type)->findOrFail($id) : null;
     }
 
-    public function publicFeeding(Request $request, ?string $type = null)
-    {
-        return view('site.feeding', ['choices' => $this->choices(), 'type' => $type, 'plan' => $type ? $this->plans->make($this->type($type), $request->validate(FeedPlan::rules())) : null]);
-    }
-
     public function feeding(Request $request, ?string $type = null)
     {
         $cycle = $type ? $this->cycleFor($request, $this->type($type)) : null;
@@ -75,11 +70,6 @@ class GuideController extends Controller
     private function mine(): array
     {
         return Cycle::where('status', 'active')->distinct()->pluck('enterprise')->all();
-    }
-
-    public function publicSeason(?int $month = null)
-    {
-        return view('site.season', ['m' => Season::month($month ?? today()->month)]);
     }
 
     public function season(Request $request, ?int $month = null)

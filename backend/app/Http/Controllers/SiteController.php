@@ -2,19 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\Notice;
 use App\Models\Cycle;
 use App\Models\Farm;
 use App\Models\Lead;
+use App\Models\PlatformSetting;
 use App\Services\CycleMetrics;
 use App\Support\CurrentFarm;
+use App\Support\Instance;
 use App\Support\Tools;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class SiteController extends Controller
 {
     public function home()
     {
-        return view('site.home', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'tools' => Tools::all(), 'packages' => \App\Models\Package::where('public', true)->orderBy('sort')->get()]);
+        return view('site.home', ['groups' => collect(config('enterprises.types'))->groupBy('group', true), 'inside' => config('inside'), 'packages' => \App\Models\Package::where('public', true)->orderBy('sort')->get()]);
     }
 
     public function packages()
@@ -27,11 +31,45 @@ class SiteController extends Controller
         return view('site.features', ['features' => collect(config('features'))->groupBy('surface')]);
     }
 
-    public function tool(Request $request, string $key)
+    /** Explains one of the tools, with a small example. The tool itself opens after signing in. */
+    public function inside(string $what)
     {
-        $tool = Tools::all()[$key] ?? abort(404);
+        $page = config("inside.$what");
+        $count = ['{feeding}' => count(config('feeding.guides')), '{farming}' => count(config('enterprises.types')), '{tools}' => count(Tools::all())];
+        array_walk_recursive($page, function (&$v) use ($count) {
+            $v = strtr($v, $count);
+        });
 
-        return view('site.tool', ['key' => $key, 'tool' => $tool, 'result' => Tools::run($key, $request->query())]);
+        return view('site.inside', ['what' => $what, 'page' => $page, 'others' => collect(config('inside'))->except($what)]);
+    }
+
+    /** Old links to one guide, month, design or calculator: straight to it for members, and to the explanation for everyone else. */
+    public function within(Request $request)
+    {
+        [$page, $one] = [config('inside.'.$request->route('what')), (string) $request->route('one')];
+
+        return redirect($request->user() ? $page['open'].($one && preg_match('/^[a-z0-9_-]+$/', $one) ? "/$one" : '') : $page['path']);
+    }
+
+    public function contact(Request $request)
+    {
+        return view('site.contact', ['set' => PlatformSetting::site(), 'about' => $request->string('about')->limit(80)->value()]);
+    }
+
+    public function write(Request $request)
+    {
+        $d = $request->validate(['name' => 'required|string|max:120', 'contact' => 'required|string|max:190', 'about' => 'nullable|string|max:120', 'message' => 'required|string|max:4000']);
+        $thanks = back()->with('ok', 'Thank you. Your message is with our team, and we will answer you.');
+        // A box that people cannot see. Only programs that fill in every box write in it.
+        if ($request->filled('website')) {
+            return $thanks;
+        }
+        $m = Lead::create(['name' => $d['name'], 'contact' => $d['contact'], 'farming' => $d['about'] ?? null, 'message' => $d['message']]);
+        if ($to = PlatformSetting::get('email')) {
+            Mail::to($to)->queue(new Notice('New message from the website', ["From {$m->name}, {$m->contact}.", ...($m->farming ? ["About: {$m->farming}."] : []), $m->message], Instance::central('/platform/messages'), 'Open the messages'));
+        }
+
+        return $thanks;
     }
 
     /** Public batch passport. Only shown when the farmer switches it on, and never shows money. */
@@ -65,18 +103,11 @@ class SiteController extends Controller
 
     public function information()
     {
-        return view('site.information', ['sources' => self::sources(), 'email' => \App\Models\PlatformSetting::get('email')]);
+        return view('site.information', ['sources' => self::sources(), 'email' => PlatformSetting::get('email')]);
     }
 
     public function farmInformation()
     {
-        return view('admin.information', ['sources' => self::sources(), 'email' => \App\Models\PlatformSetting::get('email')]);
-    }
-
-    public function lead(Request $request)
-    {
-        Lead::create($request->validate(['name' => 'required|string|max:120', 'contact' => 'required|string|max:190', 'farming' => 'nullable|string|max:190']));
-
-        return back()->with('ok', 'Thank you. We will contact you before launch.');
+        return view('admin.information', ['sources' => self::sources(), 'email' => PlatformSetting::get('email')]);
     }
 }

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\Notice;
 use App\Models\Charge;
 use App\Models\Comment;
 use App\Models\Farm;
+use App\Models\Lead;
 use App\Models\Order;
 use App\Models\Package;
 use App\Models\PlatformSetting;
@@ -14,19 +16,24 @@ use App\Models\RevenueSchedule;
 use App\Models\Subscription;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\Backup;
 use App\Services\Billing;
 use App\Services\Forum;
 use App\Services\Reports;
 use App\Services\Store;
+use App\Support\Bucket;
 use App\Support\Catalog;
 use App\Support\Hq;
 use App\Support\Instance;
 use App\Support\Journey;
+use App\Support\Postman;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 /** The super admin panel: packages, customers, payments, store, suppliers and settings. */
 class PlatformController extends Controller
@@ -328,12 +335,130 @@ class PlatformController extends Controller
 
     public function settings()
     {
-        return view('platform.settings', ['set' => PlatformSetting::pluck('value', 'key'), 'admins' => User::where('is_super', true)->orderBy('name')->get(), 'paynow' => \App\Services\Paynow::ready(), 'ai' => filled(config('services.anthropic.key')), 'mail' => config('mail.default')]);
+        return view('platform.settings', ['set' => PlatformSetting::pluck('value', 'key'), 'admins' => User::where('is_super', true)->orderBy('name')->get(), 'paynow' => \App\Services\Paynow::ready(), 'ai' => filled(config('services.anthropic.key')), 'mail' => Postman::ready()]);
+    }
+
+    /** The mailbox everything is sent from. An empty password box keeps the saved one. */
+    public function saveMail(Request $request)
+    {
+        $d = $request->validate(['mail_host' => ['required', 'string', 'max:190', 'regex:/^[a-z0-9.-]+$/i'], 'mail_port' => 'required|integer|in:465,587,25,2525', 'mail_user' => 'required|email|max:190', 'mail_pass' => 'nullable|string|max:200', 'mail_from' => 'nullable|email|max:190', 'mail_name' => 'nullable|string|max:80', 'mail_reply' => 'nullable|email|max:190', 'mail_hourly' => 'required|integer|between:1,100000'], ['mail_host.regex' => 'Type only the name of the mail server, such as mail.example.com.']);
+        if (! empty($d['mail_pass'])) {
+            PlatformSetting::putSecret('mail_pass', $d['mail_pass']);
+        } elseif (! PlatformSetting::secret('mail_pass')) {
+            return back()->withInput($request->except('mail_pass'))->withErrors(['mail_pass' => 'Type the password of the mailbox.']);
+        }
+        unset($d['mail_pass']);
+        foreach ($d as $k => $v) {
+            PlatformSetting::put($k, $v === null ? null : (string) $v);
+        }
+
+        return back()->with('ok', 'Saved. Now send yourself a test.');
+    }
+
+    public function testMail(Request $request)
+    {
+        $to = $request->validate(['to' => 'required|email|max:190'])['to'];
+        if (! Postman::ready()) {
+            return back()->withErrors(['to' => 'Fill in and save the mailbox first.']);
+        }
+        try {
+            Mail::to($to)->sendNow(new Notice('Your emails work', ['This is how your customers see an email from '.config('farm.brand').'.', 'Sign-in codes, reminders, receipts and reports all come from this address now.'], Instance::central('/platform/settings'), 'Open settings'));
+        } catch (Throwable $e) {
+            report($e);
+            $m = $e->getMessage();
+            $why = match (true) {
+                str_contains($m, '535') || stripos($m, 'authenticat') !== false => 'The mail server refused the address or the password. Type them again exactly as in cPanel.',
+                stripos($m, 'certificate') !== false || stripos($m, 'ssl') !== false => 'The mail server has no valid certificate for this name. In cPanel open Email Accounts, then Connect Devices, and use the server name shown there.',
+                stripos($m, 'connection') !== false || stripos($m, 'timed out') !== false => 'The mail server did not answer. Check the server name and the port.',
+                default => 'The mail server said no. The full reason is in the log on the server.',
+            };
+
+            return back()->withErrors(['to' => $why]);
+        }
+
+        return back()->with('ok', "Sent to {$to}. If it lands in spam, add the SPF and DKIM records from cPanel, Email Deliverability, to your domain.");
+    }
+
+    // ---- Messages from the website --------------------------------------------
+    public function messages()
+    {
+        return view('platform.messages', ['messages' => Lead::orderByRaw('done_at IS NOT NULL')->latest()->paginate(30)]);
+    }
+
+    public function messageDone(int $id)
+    {
+        $m = Lead::findOrFail($id);
+        $m->update(['done_at' => $m->done_at ? null : now()]);
+
+        return back();
+    }
+
+    // ---- Backups --------------------------------------------------------------
+    public function backups()
+    {
+        return view('platform.backups', ['last' => Backup::last(), 'files' => Backup::here(), 'set' => PlatformSetting::whereIn('key', ['s3_endpoint', 's3_region', 's3_bucket', 's3_id', 's3_secret', 'backup_email'])->pluck('value', 'key')]);
+    }
+
+    public function saveBackups(Request $request)
+    {
+        $d = $request->validate(['s3_endpoint' => 'nullable|url:https|max:250', 's3_region' => 'nullable|string|max:60', 's3_bucket' => ['nullable', 'required_with:s3_endpoint', 'regex:/^[\w.-]+$/', 'max:120'], 's3_id' => 'nullable|required_with:s3_endpoint|string|max:200', 's3_secret' => 'nullable|string|max:300', 'backup_email' => 'nullable|email|max:190'], ['s3_endpoint.url' => 'The address of the service starts with https://.', 's3_bucket.required_with' => 'Type the name of the bucket.', 's3_id.required_with' => 'Type the key ID.']);
+        if (! empty($d['s3_secret'])) {
+            PlatformSetting::putSecret('s3_secret', $d['s3_secret']);
+        }
+        unset($d['s3_secret']);
+        // Another place starts empty, so every photo goes there again.
+        if (($d['s3_bucket'] ?? null) !== PlatformSetting::get('s3_bucket') || ($d['s3_endpoint'] ?? null) !== PlatformSetting::get('s3_endpoint')) {
+            PlatformSetting::put('backup_files_at', '0');
+        }
+        foreach ($d as $k => $v) {
+            PlatformSetting::put($k, $v);
+        }
+        if (! empty($d['s3_endpoint'])) {
+            $file = tempnam(sys_get_temp_dir(), 'aw');
+            file_put_contents($file, 'Agriwyze can write here.');
+            try {
+                $bucket = Bucket::make() ?? throw new \RuntimeException('The secret key is missing.');
+                $bucket->put('test.txt', $file);
+                $bucket->list('test');
+                $bucket->delete('test.txt');
+            } catch (Throwable $e) {
+                report($e);
+
+                return back()->withErrors(['s3_endpoint' => 'Saved, but the test did not work. '.($e instanceof \RuntimeException && ! $e instanceof \Illuminate\Http\Client\ConnectionException ? $e->getMessage() : 'The service did not answer.').' Check the address, the region, the bucket and the keys. The key must be allowed to read, write, list and delete.']);
+            } finally {
+                unlink($file);
+            }
+
+            return back()->with('ok', 'Saved, and the test worked. The next copy goes there too.');
+        }
+
+        return back()->with('ok', 'Saved.');
+    }
+
+    public function backupNow()
+    {
+        \Illuminate\Support\Facades\Artisan::queue('agriwyze:backup')->onQueue('doctor');
+
+        return back()->with('ok', 'It starts within a minute. Open this page again in a little while.');
+    }
+
+    public function backupKey(Request $request)
+    {
+        $request->validate(['password' => 'required|current_password']);
+
+        return back()->with('recovery', Backup::key());
+    }
+
+    public function backupFile(string $name)
+    {
+        abort_unless(in_array($name, array_column(Backup::here(), 'name'), true), 404);
+
+        return response()->download(Backup::folder().'/'.$name);
     }
 
     public function saveSettings(Request $request)
     {
-        $d = $request->validate(['company' => 'required|string|max:160', 'email' => 'required|email|max:190', 'phone' => 'nullable|string|max:60', 'tax_rate' => 'nullable|numeric|between:0,100', 'pay_details' => 'nullable|string|max:3000']);
+        $d = $request->validate(['company' => 'required|string|max:160', 'email' => 'required|email|max:190', 'phone' => 'nullable|string|max:60', 'whatsapp' => 'nullable|string|max:60', 'address' => 'nullable|string|max:300', 'hours' => 'nullable|string|max:200', 'tax_rate' => 'nullable|numeric|between:0,100', 'pay_details' => 'nullable|string|max:3000']);
         foreach ($d as $k => $v) {
             PlatformSetting::put($k, $v === null ? null : (string) $v);
         }

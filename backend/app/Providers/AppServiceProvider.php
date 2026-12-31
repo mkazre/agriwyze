@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->resolving('mail.manager', fn () => \App\Support\Postman::apply());
         // "artisan serve" hides most settings from the site. This one tells PHP where its trusted certificates are.
         \Illuminate\Foundation\Console\ServeCommand::$passthroughVariables[] = 'PHP_INI_SCAN_DIR';
     }

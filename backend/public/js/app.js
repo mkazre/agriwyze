@@ -228,3 +228,10 @@ if (money) money.addEventListener('input', () => {
   if (v) money.form.exchange_rate.value = v;
   if (said) said.textContent = v ? `1 ${code} is ${v} ${money.dataset.base} today. Change it if you agreed another rate.` : `We have no rate for ${code}. Type the one you agreed.`;
 });
+// The website's menu on small screens.
+document.querySelector('.sitemenu')?.addEventListener('click', e => {
+  const open = document.querySelector('#sitenav').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', open);
+});
+// The farm's own time decides when its reminders come.
+document.querySelectorAll('[data-zone]').forEach(i => { try { i.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* the usual one is used */ } });

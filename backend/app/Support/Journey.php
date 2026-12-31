@@ -201,11 +201,13 @@ class Journey
 
         return [
             $step('company', 'Enter your company details', 'They appear on receipts and in emails.', '/platform/settings', $set('company') && $set('email'), true),
+            $step('mail', 'Set the address emails come from', 'Without it, customers get no sign-in codes, reminders or reports.', '/platform/settings', \App\Support\Postman::ready(), true),
             $step('packages', 'Check your packages and prices', 'The four there now are examples with made-up prices.', '/platform/packages', Models\Package::whereColumn('updated_at', '>', 'created_at')->exists(), true),
             $step('pay', 'Decide how customers pay', 'Add Paynow keys on the server, or bank and EcoCash details here.', '/platform/settings', \App\Services\Paynow::ready() || $set('pay_details'), true),
             $step('tax', 'Set your tax rate', 'Ask your accountant if you must charge VAT on subscriptions.', '/platform/settings', $set('tax_rate')),
             $step('supplier', 'Add your first supplier', 'You need one before you sell their goods.', '/platform/suppliers', Models\Supplier::exists()),
             $step('product', 'Add your first product', 'The store stays empty until you do.', '/platform/products', Models\Product::exists()),
+            $step('backup', 'Keep a copy outside the server', 'If the server is lost, this copy brings everything back.', '/platform/backups', \App\Services\Backup::away(), true),
             $step('admin', 'Add a second administrator', 'So the business does not depend on one sign-in.', '/platform/settings', User::where('is_super', true)->count() > 1),
             $step('ai', 'Switch on the AI', 'The Doctor and the adviser need the AI key on the server (ANTHROPIC_API_KEY).', '/platform/start', filled(config('services.anthropic.key')), true),
         ];
