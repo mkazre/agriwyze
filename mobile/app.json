@@ -2,6 +2,7 @@
   "expo": {
     "name": "Agriwyze",
     "slug": "agriwyze",
+    "owner": "promptaidzas-team",
     "scheme": "agriwyze",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -27,8 +28,10 @@
       ["expo-image-picker", { "photosPermission": "Choose photos of plants or animals for the Doctor.", "cameraPermission": "Take photos of plants or animals for the Doctor.", "microphonePermission": false }],
       ["react-native-ble-plx", { "neverForLocation": true, "bluetoothAlwaysPermission": "Read farm thermometers, scales and sensors near you." }],
       ["expo-location", { "locationWhenInUsePermission": "Pin your farm on the map, so the weather is for your own land.", "isAndroidBackgroundLocationEnabled": false }],
-      "expo-font"
+      "expo-font",
+      "expo-sharing"
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": { "typedRoutes": false },
+    "extra": { "eas": { "projectId": "2614998b-497e-46c5-9a2e-1c84b5708d88" } }
   }
 }

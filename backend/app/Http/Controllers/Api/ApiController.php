@@ -74,7 +74,15 @@ class ApiController extends Controller
 
     private function session(User $user, string $device): array
     {
-        return ['token' => $user->createToken($device, ['*'], now()->addDays(180))->plainTextToken, 'user' => $user->only('id', 'name', 'email'), 'farms' => \App\Http\Controllers\FarmsController::short($user)];
+        return ['token' => $user->createToken($device, ['*'], now()->addDays(180))->plainTextToken, 'user' => $user->only('id', 'name', 'email') + ['staff' => (bool) $user->is_super], 'farms' => \App\Http\Controllers\FarmsController::short($user)];
+    }
+
+    /** Who is signed in, also for our own team, who may have no farm. */
+    public function me(Request $request)
+    {
+        $user = $request->user();
+
+        return ['user' => $user->only('id', 'name', 'email') + ['staff' => (bool) $user->is_super], 'farms' => \App\Http\Controllers\FarmsController::short($user)];
     }
 
     public function logout(Request $request)
@@ -101,7 +109,7 @@ class ApiController extends Controller
         $sky->sync();
 
         return [
-            'farm' => $this->current->farm->only('id', 'name', 'region', 'currency', 'purpose', 'experience') + ['address' => Instance::shown($this->current->farm), 'onboarded' => (bool) $this->current->farm->onboarded_at, 'owner' => $this->current->role === 'owner', 'pinned' => $this->current->farm->latitude !== null, 'street' => $this->current->farm->street],
+            'farm' => $this->current->farm->only('id', 'name', 'region', 'currency', 'purpose', 'experience') + ['address' => Instance::shown($this->current->farm), 'onboarded' => (bool) $this->current->farm->onboarded_at, 'owner' => $this->current->role === 'owner', 'company' => $this->current->farm->kind === 'platform', 'pinned' => $this->current->farm->latitude !== null, 'street' => $this->current->farm->street],
             'user' => $user->only('id', 'name', 'level'), 'farms' => \App\Http\Controllers\FarmsController::short($user),
             'plan' => ['name' => $access->subscription()?->package->name, 'state' => $access->state(), 'ends' => $access->subscription()?->endsAt()?->toDateString()],
             'features' => array_values(array_filter($asked, fn ($k) => $access->has($k))),

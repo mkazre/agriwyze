@@ -1,13 +1,15 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { money, today, useFarm } from '@/lib/farm';
-import { Button, Card, Choice, Field, Kpis, Note, num, Screen } from '@/ui';
+import { useMenu } from '@/lib/menu';
+import { pageLink, route } from '@/lib/pages';
+import { Button, Card, Choice, Field, go, Kpis, Line, Note, num, Row, Screen } from '@/ui';
 
 // Written by stock and depreciation entries, never by paying cash.
 const NOT_CASH = ['5200', '5300', '6030'];
 
 export default function Money() {
-  const { farm, save } = useFarm();
+  const { farm, save, has } = useFarm();
+  const links = useMenu('farm')?.find(s => s.name === 'Money')?.links ?? [];
   const [way, setWay] = useState<'in' | 'out'>('out');
   const [account, setAccount] = useState<number | null>(null);
   const [cash, setCash] = useState<number | null>(null);
@@ -31,7 +33,7 @@ export default function Money() {
   return (
     <Screen>
       <Kpis items={[k('Cash on hand', farm.money.cash), k('Profit this month', farm.money.profit), k('Income this month', farm.money.income), k('Costs this month', farm.money.cost)]} />
-      <Button kind="alt" icon="chart" title="Ask the profit adviser" onPress={() => router.push('/ask')} />
+      <Row>{links.some(l => l.url === '/admin/finance/invoices/sale') && <Button icon="plus" title="New sale" onPress={() => go(pageLink('/admin/finance/invoices/sale/new'))} />}{links.some(l => l.url === '/admin/finance/invoices/purchase') && <Button kind="alt" icon="plus" title="New purchase" onPress={() => go(pageLink('/admin/finance/invoices/purchase/new'))} />}</Row>
       <Card title="Add money in or out">
         {note && <Note tone={note[0]}>{note[1]}</Note>}
         <Choice label="Direction" options={[['out', 'Money out'], ['in', 'Money in']]} value={way} onChange={v => { setWay(v); setAccount(null); }} />
@@ -42,6 +44,7 @@ export default function Money() {
         <Field label="Details" value={memo} onChangeText={setMemo} />
         <Button icon="check" title="Save" onPress={() => void submit()} />
       </Card>
+      {links.length > 0 && <Card title="All your money pages" icon="wallet">{links.map(l => <Line key={l.url} icon={l.icon} title={l.name} about={l.about} onPress={() => go(route(l.url)!)} />)}{has('advisor') && <Line icon="chart" title="Profit adviser" about="Ask about your own farm in plain words" onPress={() => go(pageLink('/admin/advisor'))} />}</Card>}
     </Screen>
   );
 }

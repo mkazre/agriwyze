@@ -3,7 +3,8 @@ import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import * as ble from '@/lib/ble';
 import { api, useFarm, type FarmDevice } from '@/lib/farm';
-import { Button, Card, Choice, Field, Note, num, Row, Screen, T, Tag } from '@/ui';
+import { pageLink } from '@/lib/pages';
+import { Button, Card, Choice, Field, go, Note, num, Row, Screen, T, Tag } from '@/ui';
 
 const METRICS: [string, string][] = [['temperature', 'Temperature °C'], ['humidity', 'Humidity %'], ['soil_moisture', 'Soil moisture %'], ['ph', 'pH'], ['ec', 'Conductivity µS/cm'], ['ammonia', 'Ammonia ppm'], ['grain_moisture', 'Grain moisture %'], ['milk_fat', 'Milk fat %'], ['milk_snf', 'Milk solids %'], ['dissolved_oxygen', 'Dissolved oxygen mg/L'], ['weight', 'Weight kg'], ['rainfall', 'Rain mm']];
 
@@ -62,8 +63,9 @@ export default function Devices() {
           </View>); })}
       </Card>
       <Card title="Ear tags"><T soft>Pair your tag reader as a Bluetooth keyboard in the phone settings, then scan.</T><Button kind="lime" icon="scan" title="Scan a tag" onPress={() => router.push('/animal')} /></Card>
+      {can('devices') && <Button kind="alt" icon="chart" title="All devices and their readings" onPress={() => go(pageLink('/admin/devices'))} />}
       <Card title="Type a reading">
-        {farm?.devices.length ? <><Choice label="Device" options={farm.devices.map(d => [d.id, d.name])} value={device} onChange={setDevice} /><Choice label="Reading" options={METRICS} value={metric} onChange={setMetric} /><Field label="Value" keyboardType="numbers-and-punctuation" value={value} onChangeText={setValue} /><Button title="Save reading" onPress={() => void typed()} /></> : <T soft>Add an instrument in the admin panel under Devices. Choose “Any instrument, typed by hand”.</T>}
+        {farm?.devices.length ? <><Choice label="Device" options={farm.devices.map(d => [d.id, d.name])} value={device} onChange={setDevice} /><Choice label="Reading" options={METRICS} value={metric} onChange={setMetric} /><Field label="Value" keyboardType="numbers-and-punctuation" value={value} onChangeText={setValue} /><Button title="Save reading" onPress={() => void typed()} /></> : <T soft>Add an instrument first. Choose “Any instrument, typed by hand”.</T>}
       </Card>
     </Screen>
   );

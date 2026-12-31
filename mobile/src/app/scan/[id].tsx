@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { pageLink } from '@/lib/pages';
 import { AskAi, Help, Told } from '@/help';
 import { api, useFarm } from '@/lib/farm';
 import type { Scan } from '@/lib/scan';
@@ -75,8 +76,9 @@ export default function ScanScreen() {
       {r.treatments.length > 0 && <Card title="Treatment, with the dose" icon="drop">{r.treatments.map((t, i) => <Treat key={t.name} t={t} first={i === 0 && r.treatments.length > 1} scan={scan} />)}<Note tone="plain">The label on the bottle always wins. If it says something else, follow the label.</Note></Card>}
       {r.alternatives.length > 0 && <Card title="It could also be">{r.alternatives.map(a => <View key={a.name}><T bold>{a.name}</T><T soft>{a.how_to_tell}</T></View>)}</Card>}
       <Card title="Money, people and prevention">{r.money_impact !== '' && <T>{r.money_impact}</T>}{r.human_risk !== '' && <Note tone="warning">Risk to people: {r.human_risk}</Note>}<List title="Prevention" items={r.prevention} /><List title="Answer these next time" items={r.questions} /></Card>
-      {has('store') && r.treatments.length > 0 && <Button kind="alt" icon="store" title="Look for treatments in our store" onPress={() => go(`/store?q=${encodeURIComponent(r.treatments[0].active_ingredient)}`)} />}
+      {has('store') && r.treatments.length > 0 && <Button kind="alt" icon="store" title="Look for treatments in our store" onPress={() => go(pageLink(`/admin/store?q=${encodeURIComponent(r.treatments[0].active_ingredient)}`))} />}
       <AskAi about={`Doctor result: ${r.diagnosis}. ${r.explanation}`} />
+      <Button kind="alt" icon="check" title={scan.review_status === 'unreviewed' ? 'Vet or agronomist: check this result' : 'The full report and its check'} onPress={() => go(pageLink(`/admin/doctor/${scan.id}`))} />
       <Button title="Follow-up scan" onPress={() => router.push({ pathname: '/doctor', params: { previous: String(scan.id) } })} />
     </Screen>
   );

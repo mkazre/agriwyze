@@ -1,0 +1,25 @@
+# Putting Agriwyze on cPanel hosting (no terminal needed)
+
+The app sits outside the web folder, so only the public files can be opened from the internet:
+
+    /home/zvinoonl/agriwyze-app/            the app, its settings (.env) and private photos
+    /home/zvinoonl/public_html/agriwyze/    the public files of agriwyze.online
+
+`python deploy/cpanel/build.py <empty folder>` makes two zip files.
+
+## First time
+
+1. File Manager: upload `1-agriwyze-app.zip` to `/home/zvinoonl` and extract it there.
+2. Upload `2-agriwyze-public.zip` to `/home/zvinoonl/public_html/agriwyze` and extract it there.
+3. File Manager, Settings, tick "Show Hidden Files". Edit `agriwyze-app/.env`: fill in the lines at the top.
+4. Cron Jobs: add one job, once per minute:
+
+       /opt/cpanel/ea-php84/root/usr/bin/php /home/zvinoonl/agriwyze-app/cron.php >/dev/null 2>&1
+
+5. After two minutes, open `agriwyze-app/storage/logs/setup.txt`. It says READY, or what to correct. It tries again every minute.
+6. Sign in with ADMIN_EMAIL, then empty ADMIN_PASSWORD in `.env`.
+
+## Updates
+
+1. Back up the database first (cPanel, Backup).
+2. Build with `--update`, which leaves the settings out. Upload and extract both files over the old ones. The site shows "being updated" until the cron job has finished.

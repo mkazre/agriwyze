@@ -10,8 +10,10 @@ function Routes() {
   if (state === 'loading') return null;
   return (
     <Stack screenOptions={{ headerTintColor: C.ink, headerStyle: { backgroundColor: C.bg }, headerShadowVisible: false, headerTitleStyle: { fontFamily: F.heavy }, headerBackButtonDisplayMode: 'minimal' }}>
+      <Stack.Protected guard={state === 'in'}><Stack.Screen name="(tabs)" options={{ headerShown: false }} /></Stack.Protected>
+      <Stack.Protected guard={state === 'hq'}><Stack.Screen name="hq" options={{ headerShown: false }} /></Stack.Protected>
+      <Stack.Protected guard={state === 'in' || state === 'hq'}><Stack.Screen name="page" options={{ title: '' }} /></Stack.Protected>
       <Stack.Protected guard={state === 'in'}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="cycle/[id]" options={{ title: 'Daily record' }} />
         <Stack.Screen name="scan/[id]" options={{ title: 'Doctor' }} />
         <Stack.Screen name="animal" options={{ title: 'Find an animal' }} />
@@ -26,9 +28,6 @@ function Routes() {
         <Stack.Screen name="new" options={{ title: 'Start something new' }} />
         <Stack.Screen name="devices" options={{ title: 'Devices' }} />
         <Stack.Screen name="feeding/index" options={{ title: 'Feeding guides' }} />
-        <Stack.Screen name="store/index" options={{ title: 'Store' }} />
-        <Stack.Screen name="store/basket" options={{ title: 'Basket' }} />
-        <Stack.Screen name="store/orders" options={{ title: 'My orders' }} />
         <Stack.Screen name="support/index" options={{ title: 'Help tickets' }} />
         <Stack.Screen name="support/[id]" options={{ title: 'Help ticket' }} />
         <Stack.Screen name="health" options={{ title: 'Treatments and sprays' }} />
@@ -36,11 +35,9 @@ function Routes() {
         <Stack.Screen name="live/[part]" options={{ title: '' }} />
         <Stack.Screen name="place" options={{ title: 'Where your farm is' }} />
         <Stack.Screen name="farms" options={{ title: 'Your farms' }} />
-        <Stack.Screen name="insights" options={{ title: 'Insights' }} />
         <Stack.Screen name="builder/index" options={{ title: 'Farm builder' }} />
         <Stack.Screen name="builder/[type]" options={{ title: 'Your design' }} />
         <Stack.Screen name="information" options={{ title: 'About our information' }} />
-        <Stack.Screen name="ask" options={{ title: 'Profit adviser' }} />
       </Stack.Protected>
       <Stack.Protected guard={state === 'choose'}><Stack.Screen name="choose" options={{ title: 'Your farms' }} /></Stack.Protected>
       <Stack.Protected guard={state === 'out'}><Stack.Screen name="login" options={{ headerShown: false }} /></Stack.Protected>

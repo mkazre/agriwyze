@@ -159,7 +159,7 @@ class Catalog
     public static function forRequest(Request $r): array
     {
         [$known, $needs] = self::forRoute($r->method(), $r->route()->uri(), $r->route()->parameters());
-        if ($r->is('api/*') && ! $r->is('api/v1/logout')) {
+        if (($r->is('api/*') && ! $r->is('api/v1/logout')) || $r->attributes->get('phone')) {
             $needs[] = 'mobile';
         }
 

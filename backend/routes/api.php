@@ -14,6 +14,7 @@ use App\Http\Controllers\HelpController as Help;
 use App\Http\Controllers\StartController as Start;
 use App\Http\Controllers\StoreController as Shop;
 use App\Http\Controllers\SupportController as Support;
+use App\Http\Controllers\Api\PageController as Page;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:10,1')->group(function () {
@@ -24,8 +25,18 @@ Route::middleware('throttle:10,1')->group(function () {
 });
 Route::post('ingest/{id}', [A::class, 'ingest'])->whereNumber('id')->middleware('throttle:600,1');
 
-Route::middleware(['auth:sanctum', 'farm', 'throttle:240,1'])->group(function () {
+// Every page of the website, for the phone. The farm, role and package are checked by the page's own route.
+Route::middleware(['auth:sanctum', 'throttle:240,1'])->group(function () {
+    Route::get('me', [A::class, 'me']);
+    Route::get('menu', [Page::class, 'menu']);
+    Route::get('page', [Page::class, 'show']);
+    Route::post('page', [Page::class, 'send']);
+    Route::get('page/file', [Page::class, 'file']);
+    Route::get('page/paper', [Page::class, 'paper']);
     Route::post('logout', [A::class, 'logout']);
+});
+
+Route::middleware(['auth:sanctum', 'farm', 'throttle:240,1'])->group(function () {
     Route::get('bootstrap', [A::class, 'bootstrap']);
     Route::post('journey', [Start::class, 'journey']);
     Route::post('welcome', [A::class, 'welcome']);

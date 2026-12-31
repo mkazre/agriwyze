@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api, day, useFarm, type Score } from '@/lib/farm';
-import { Button, C, Card, Choice, Note, Screen, T, Tag } from '@/ui';
+import { pageLink } from '@/lib/pages';
+import { Button, C, Card, Choice, go, Note, Screen, T, Tag } from '@/ui';
 import { Job, ScoreCard } from '@/ui-job';
 
 type Item = { id: number; cycle_id: number; cycle: string; title: string; why: string; mode: string; state: 'on' | 'past'; rhythm: string; next: string | null; how: string };
@@ -32,7 +33,7 @@ export default function Health() {
       <Card title="Now, and the next two weeks" icon="drop">{jobs.length === 0 && <T soft>{farm?.cycles.length ? 'Nothing due.' : 'Your list starts when you start a batch or a field.'}</T>}{jobs.map(t => <Job key={t.id} task={t} />)}</Card>
       {plan && <ScoreCard score={plan.score} />}
       {plan && plan.shopping.buy.length > 0 && <Card title="Have ready for 30 days" icon="cart">{plan.shopping.buy.map(b => <View key={b.name}><T bold>{b.name}</T><T soft>{b.amount ?? 'See the label'}, for {b.for}{b.vet ? '. Get it from a vet' : ''}</T></View>)}</Card>}
-      {plan && <Card title="The whole programme" icon="calendar">{plan.items.filter(i => i.state === 'on' && mine(i.cycle_id)).map(i => <View key={i.id} style={{ gap: 6, borderTopWidth: 1, borderColor: C.line, paddingTop: 10 }}><T bold>{i.title}</T><T soft>{i.cycle}. {i.rhythm}.</T><Tag tone={i.next ? 'plain' : 'good'}>{i.next ? `Next: ${day(i.next)}` : 'Finished'}</Tag>{open === i.id && <><T>{i.why}</T>{i.how.split('\n').map(x => <T key={x}>{x}</T>)}</>}<Button kind="alt" title={open === i.id ? 'Close' : 'Why and how much'} onPress={() => setOpen(open === i.id ? null : i.id)} /></View>)}<T soft>To change a line, open Treatments and sprays in your browser.</T></Card>}
+      {plan && <Card title="The whole programme" icon="calendar">{plan.items.filter(i => i.state === 'on' && mine(i.cycle_id)).map(i => <View key={i.id} style={{ gap: 6, borderTopWidth: 1, borderColor: C.line, paddingTop: 10 }}><T bold>{i.title}</T><T soft>{i.cycle}. {i.rhythm}.</T><Tag tone={i.next ? 'plain' : 'good'}>{i.next ? `Next: ${day(i.next)}` : 'Finished'}</Tag>{open === i.id && <><T>{i.why}</T>{i.how.split('\n').map(x => <T key={x}>{x}</T>)}</>}<Button kind="alt" title={open === i.id ? 'Close' : 'Why and how much'} onPress={() => setOpen(open === i.id ? null : i.id)} /></View>)}<Button kind="alt" icon="sliders" title="Add or change treatments" onPress={() => go(pageLink('/admin/health'))} /></Card>}
       {error !== '' && <Note tone="warning">{error} Your jobs above still work.</Note>}
       <Note tone="plain">The label on the bottle always wins. If it says something else than we do, follow the label.</Note>
     </Screen>

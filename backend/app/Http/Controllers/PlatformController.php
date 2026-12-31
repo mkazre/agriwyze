@@ -191,10 +191,7 @@ class PlatformController extends Controller
     /** Opens our own accounts. Administrators are added to them on first use. */
     public function books(Request $request)
     {
-        $hq = Hq::farm();
-        $hq->users()->syncWithoutDetaching([$request->user()->id => ['role' => 'owner']]);
-
-        return AuthController::open($request, $request->user(), $hq);
+        return AuthController::open($request, $request->user(), Hq::join($request->user()));
     }
 
     // ---- Suppliers ------------------------------------------------------------

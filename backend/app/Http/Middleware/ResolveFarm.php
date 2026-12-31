@@ -22,7 +22,8 @@ class ResolveFarm
     {
         $user = $request->user();
         $farms = $user->farms();
-        $web = $request->hasSession();
+        // A page opened for the phone app has no browser behind it: the app says which farm it is for.
+        $web = $request->hasSession() && ! $request->attributes->get('phone');
         if ($web && Instance::on()) {
             $name = Instance::fromHost($request->getHost());
             if ($name === null) {
@@ -45,8 +46,8 @@ class ResolveFarm
         $this->current->set($farm, $farm->pivot->role);
         app(Access::class)->guard($request);
 
-        if ($web && $request->isMethod('GET')) {
-            if (! $farm->onboarded_at && $farm->pivot->role === 'owner' && ! $request->is('admin/welcome', 'admin/billing*')) {
+        if ($request->hasSession() && $request->isMethod('GET')) {
+            if ($web && ! $farm->onboarded_at && $farm->pivot->role === 'owner' && ! $request->is('admin/welcome', 'admin/billing*')) {
                 return redirect('/admin/welcome');
             }
             app(Journey::class)->visit($user, '/'.$request->path());

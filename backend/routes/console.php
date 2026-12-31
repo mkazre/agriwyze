@@ -57,3 +57,53 @@ Artisan::command('agriwyze:admin {email}', function (string $email) {
 
     return 0;
 })->purpose('Make someone a super admin');
+
+// For hosting without a terminal: cron.php runs this once after each upload. Running it again does no harm.
+Artisan::command('agriwyze:setup', function () {
+    if (! config('app.key')) {
+        $this->call('key:generate', ['--force' => true]);
+    }
+    foreach (['storage/logs', 'storage/framework/views', 'storage/framework/cache', 'storage/app/private', 'bootstrap/cache'] as $dir) {
+        if (! is_writable(base_path($dir))) {
+            $this->error("This folder cannot be written to: {$dir}");
+
+            return 1;
+        }
+    }
+    try {
+        \Illuminate\Support\Facades\DB::connection()->getPdo();
+    } catch (Throwable $e) {
+        // The full message can hold the user name and the host, so only the reason is shown.
+        $this->error('The database did not open. Check DB_DATABASE, DB_USERNAME and DB_PASSWORD in the .env file. Code: '.$e->getCode());
+
+        return 1;
+    }
+    if ($this->call('migrate', ['--force' => true]) !== 0) {
+        return 1;
+    }
+    $this->call('view:clear');
+    $this->call('route:cache');
+    $this->call('view:cache');
+
+    // The first super admin comes from the .env file. Once there is one, these two lines do nothing.
+    if (! User::where('is_super', true)->exists()) {
+        [$email, $password] = [strtolower(trim((string) config('farm.admin.email'))), (string) config('farm.admin.password')];
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12) {
+            $this->error('Fill in ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters) in the .env file.');
+
+            return 1;
+        }
+        if (AuthController::find($email)) {
+            $this->error('ADMIN_EMAIL already has an account. Use an address that has none.');
+
+            return 1;
+        }
+        $user = User::create(['name' => 'Administrator', 'email' => $email, 'password' => $password]);
+        $user->forceFill(['is_super' => true, 'level' => 3])->save();
+        Hq::farm()->users()->syncWithoutDetaching([$user->id => ['role' => 'owner']]);
+        $this->info('Super admin made. Now empty ADMIN_PASSWORD in the .env file.');
+    }
+    $this->info('Agriwyze is ready.');
+
+    return 0;
+})->purpose('Sets up or updates the app after an upload');

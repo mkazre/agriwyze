@@ -28,7 +28,7 @@ class FarmsTest extends TestCase
         $a = $u->farms()->first();
         $a->update(['name' => self::MARK.' farm', 'region' => 'Harare', 'street' => self::MARK.' road', 'latitude' => -17.3, 'longitude' => 31.3, 'onboarded_at' => now()]);
         foreach ($this->tables() as $t) {
-            foreach (array_intersect(['name', 'title', 'tag', 'number', 'subject', 'details', 'notes', 'description', 'memo'], Schema::getColumnListing($t)) as $c) {
+            foreach (array_intersect(['name', 'title', 'tag', 'number', 'subject', 'details', 'notes', 'description', 'memo'], array_column(array_filter(Schema::getColumns($t), fn ($x) => ! str_contains($x['type_name'], 'int')), 'name')) as $c) {
                 DB::table($t)->where('farm_id', $a->id)->whereNotNull($c)->orderBy('id')->each(fn ($r) => DB::table($t)->where('id', $r->id)->update([$c => self::MARK.$r->id.' '.substr((string) $r->$c, 0, 40)]));
             }
         }

@@ -5,6 +5,8 @@ return [
     // Customers' own addresses: name.domain. Turn off to run everything on one address.
     'domain' => env('APP_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
     'subdomains' => (bool) env('FARM_SUBDOMAINS', true),
+    // Only read once, when the app is set up and has no super admin yet.
+    'admin' => ['email' => env('ADMIN_EMAIL'), 'password' => env('ADMIN_PASSWORD')],
 
     'purposes' => ['home' => 'Mostly to feed my family', 'market' => 'To sell and make a profit', 'both' => 'Both'],
     'experience' => ['new' => 'I am new to this. Explain things to me', 'experienced' => 'I am experienced. Keep it short'],

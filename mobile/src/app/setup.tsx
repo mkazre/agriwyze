@@ -15,7 +15,7 @@ export default function Setup() {
         {farm.setup.map(s => { const to = stepPlace(s.key, farm); return (
           <View key={s.key} style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ width: 28, height: 28, borderRadius: 14, marginTop: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? C.leaf : '#fff', borderWidth: 1.5, borderColor: s.done ? C.leaf : C.field }}>{s.done && <Icon name="check" size={16} color="#fff" />}</View>
-            <View style={{ flex: 1, gap: 6 }}><T bold={!s.done} soft={s.done}>{s.title}</T>{!s.done && <><T soft>{s.why}</T>{to ? <Button kind="alt" title="Do it now" onPress={() => go(to)} /> : <T soft>Do this one in a browser, at {farm.farm.address}.</T>}</>}</View>
+            <View style={{ flex: 1, gap: 6 }}><T bold={!s.done} soft={s.done}>{s.title}</T>{!s.done && <><T soft>{s.why}</T>{to && <Button kind="alt" title="Do it now" onPress={() => go(to)} />}</>}</View>
           </View>); })}
       </Card>
       <Button icon="flag" title={farm.toured ? 'Take the tour again' : 'Take the guided tour'} onPress={() => go('/tour')} />

@@ -36,6 +36,15 @@ class Hq
         });
     }
 
+    /** Lets one of our own team open the company books, and gives them. */
+    public static function join(\App\Models\User $user): Farm
+    {
+        $hq = self::farm();
+        $hq->users()->syncWithoutDetaching([$user->id => ['role' => 'owner']]);
+
+        return $hq;
+    }
+
     /** Runs work inside our own books, then returns to whichever farm was open. */
     public static function books(Closure $work): mixed
     {

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Help, Told } from '@/help';
 import { api, money, useFarm } from '@/lib/farm';
-import { Button, C, Card, Field, F, Icon, Note, num, Screen, T } from '@/ui';
+import { pageLink } from '@/lib/pages';
+import { Button, C, Card, Field, F, go, Icon, Note, num, Screen, T } from '@/ui';
 
 type Feed = { feed: string; name: string; each: number; daily: number; unit: string; grazed: boolean };
 type Plan = {
@@ -65,7 +66,7 @@ export default function Feeding() {
         <T soft>{g.why}</T>
       </Card>)}
       <Card title="When" icon="clock">{plan.times.map(([t, w]) => <View key={t} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}><Text style={{ fontFamily: F.heavy, fontSize: 16, lineHeight: 24, width: 52, color: C.leaf, fontVariant: ['tabular-nums'] }}>{t}</Text><View style={{ flex: 1 }}><Told cycle={cycle ? Number(cycle) : undefined}>{w}</Told></View></View>)}</Card>
-      <Card title={plan.phases ? 'Feed for the whole batch' : 'Feed for 30 days'}>{Object.entries(plan.buy).filter(([, b]) => !b.grazed && b.kg > 0).map(([k, b]) => <T key={k}>{b.name}: {amount(b.kg, b.unit)}{b.bags ? `, ${b.bags} ${b.bags === 1 ? 'bag' : 'bags'} of 50 kg` : ''}, {money(b.cost)}</T>)}<T bold>About {money(plan.cost)} in all</T><T soft>Type in your own prices in the browser for an exact cost.</T></Card>
+      <Card title={plan.phases ? 'Feed for the whole batch' : 'Feed for 30 days'}>{Object.entries(plan.buy).filter(([, b]) => !b.grazed && b.kg > 0).map(([k, b]) => <T key={k}>{b.name}: {amount(b.kg, b.unit)}{b.bags ? `, ${b.bags} ${b.bags === 1 ? 'bag' : 'bags'} of 50 kg` : ''}, {money(b.cost)}</T>)}<T bold>About {money(plan.cost)} in all</T><Button kind="alt" title="Use my own prices" onPress={() => go(pageLink(`/admin/feeding/${type}`))} /></Card>
       <Card title="Safety rules" icon="alert">{plan.never.map(n => <Told key={n}>{n}</Told>)}</Card>
       {plan.mixes.map(m => <Card key={m.name} title={`Mix your own: ${m.name.toLowerCase()}`}><T soft>For 100 kg, about {m.protein}% protein</T>{Object.entries(m.parts).map(([n, kg]) => <T key={n}>{n}: {kg} kg</T>)}{plan.mix_steps.map((s, i) => <Told key={s} about={s}>{`${i + 1}. ${s}`}</Told>)}</Card>)}
       <Card title="Spend less"><T>{plan.save}</T><T soft>Change feed slowly, over a week, and watch how the animals look.</T></Card>

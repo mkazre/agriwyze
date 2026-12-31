@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Help } from '@/help';
 import { day, today, useFarm } from '@/lib/farm';
+import { pageLink } from '@/lib/pages';
 import { Button, C, Card, Field, go, Icon, Kpis, Note, num, Row, Screen, T } from '@/ui';
 import { Job } from '@/ui-job';
 
@@ -45,6 +46,7 @@ export default function CycleScreen() {
         <Field label="Notes" value={v.notes ?? ''} onChangeText={t => setV(x => ({ ...x, notes: t }))} />
         <Button icon="check" title="Save record" onPress={() => void submit()} />
       </Card>}
+      <Button kind="alt" icon="chart" title="Growth, money and everything about it" onPress={() => go(pageLink(`/admin/cycles/${id}`))} />
       {can('doctor') && has('doctor') && <Button icon="camera" title="Scan with Doctor" onPress={() => router.push({ pathname: '/doctor', params: { cycle: String(id) } })} />}
     </Screen>
   );

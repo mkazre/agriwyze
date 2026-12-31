@@ -6,7 +6,9 @@ import * as notify from '@/lib/notify';
 import { jobAlarms } from '@/lib/reminders';
 import { Job, ScoreCard } from '@/ui-job';
 import { SkyCard } from '@/ui-sky';
-import { stepPlace, toolFor, tools } from '@/lib/places';
+import { pageLink, route } from '@/lib/pages';
+import { PageView } from '@/page';
+import { stepPlace, tools } from '@/lib/places';
 import { Button, C, Card, go, Icon, Note, Nudge, Row, Screen, show, T, Tag } from '@/ui';
 
 export default function Today() {
@@ -20,24 +22,25 @@ export default function Today() {
   if (!farm?.user) return <Screen>{!locked && <T soft>Loading your farm. The first time needs a connection.</T>}<Button kind="alt" icon="logout" title="Sign out" onPress={() => void signOut()} /></Screen>;
   if (!farm.farm.onboarded && farm.farm.owner) return <Screen><Nudge small="Two minutes" title="Set up your farm" why="Tell us who you farm for and what you keep. Then everything here fits you."><Button kind="lime" title="Start" onPress={() => go('/welcome')} /></Nudge></Screen>;
 
+  if (farm.farm.company) return <PageView start="/admin/finance" />;
+
   const now = today();
   const reminders = farm.reminders.filter(r => r.date === now);
   const turnOn = async () => { const ok = await notify.turnOn(); setAlarms(ok); setBlocked(!ok); if (ok) await notify.schedule([...farm.reminders, ...jobAlarms(farm.tasks)]); };
   const step = farm.setup.find(s => !s.done && stepPlace(s.key, farm));
   const hint = farm.hint && farm.hint.url !== gone ? farm.hint : null;
-  const tool = hint && toolFor(hint.url);
   const answer = async (what: 'open' | 'later', url: string) => { setGone(url); await api('journey', { json: { do: what, url } }).catch(() => undefined); void refresh(); };
-  const quick = tools(farm).filter(t => t.ready && ['/health', '/weather', '/insights', '/feeding', '/builder'].includes(t.tool.to)).slice(0, 4);
+  const quick = tools(farm).filter(t => t.ready && ['/admin/health', '/admin/weather', '/admin/insights', '/admin/feeding', '/admin/builder'].includes(t.tool.url)).slice(0, 4);
   const due = farm.tasks.filter(t => t.due_on <= now); const later = farm.tasks.filter(t => t.due_on > now);
   return (
     <Screen>
       <T big>{farm.farm.name}</T>
       {farm.answers > 0 && <Card><Row><Icon name="mail" color={C.leaf} /><T bold>Our team has answered your question.</T></Row><Button title="Read it" onPress={() => go('/support')} /></Card>}
       {farm.alerts.map(a => <Note key={a.id} tone={a.level === 'critical' ? 'critical' : 'warning'} end={<Help text={`${a.title}. ${a.body ?? ''}`} />}>{a.title}{a.body ? `\n${a.body}` : ''}</Note>)}
-      {farm.urgent?.map(u => { const to = toolFor(u.url.split('?')[0]); return <Pressable key={u.title} accessibilityRole="button" onPress={() => to && go(to.to)}><Note tone="critical">{`${u.title}\n${u.why} ${u.do}`}</Note></Pressable>; })}
+      {farm.urgent?.map(u => { const to = route(u.url); return <Pressable key={u.title} accessibilityRole="button" onPress={() => to && go(to)}><Note tone="critical">{`${u.title}\n${u.why} ${u.do}`}</Note></Pressable>; })}
       {farm.weather && <SkyCard sky={farm.weather} small />}
       {step ? <Nudge small={`Next step, ${farm.setup.filter(s => s.done).length} of ${farm.setup.length} done`} title={step.title} why={step.why}><Row><Button kind="lime" title="Do it now" onPress={() => go(stepPlace(step.key, farm)!)} /><Button kind="alt" title="See all steps" onPress={() => go('/setup')} /></Row></Nudge>
-        : hint && <Nudge small={hint.new ? 'You are ready for a new tool' : 'A tool you have not tried'} title={hint.name} why={hint.why}><Row>{tool ? <Button kind="lime" title="Show me" onPress={() => { void answer('open', hint.url); go(tool.to); }} /> : <Button kind="lime" title="Turn it on" onPress={() => void answer('open', hint.url)} />}<Button kind="alt" title="Not now" onPress={() => void answer('later', hint.url)} /></Row>{!tool && <View><T light>You use this one in a browser, at {farm.farm.address}.</T></View>}</Nudge>}
+        : hint && <Nudge small={hint.new ? 'You are ready for a new tool' : 'A tool you have not tried'} title={hint.name} why={hint.why}><Row><Button kind="lime" title="Show me" onPress={() => { void answer('open', hint.url); go(route(hint.url) ?? '/more'); }} /><Button kind="alt" title="Not now" onPress={() => void answer('later', hint.url)} /></Row></Nudge>}
 
       <Card title="Your jobs" icon="check">
         {farm.tasks.length === 0 && <T soft>{farm.cycles.length ? 'Nothing due in the next two weeks.' : 'Jobs appear here when you start a batch or a field.'}</T>}
@@ -64,8 +67,8 @@ export default function Today() {
         {reminders.length === 0 && <T soft>None today. Save a feeding plan to get feeding times here.</T>}
         {reminders.map(r => <View key={r.id} style={{ gap: 6 }}>{r.done ? <T soft>{r.time}  {r.title}</T> : <Told bold about={`${r.title}. ${r.details ?? ''}`} cycle={r.cycle_id ?? undefined}>{`${r.time}  ${r.title}`}</Told>}{!r.done && r.details && <T soft>{r.details}</T>}{r.done ? <Tag tone="good">Done</Tag> : <Row><Button kind="alt" icon="check" title="Done" onPress={() => void save('reminder', { reminder_id: r.id, date: r.date })} /></Row>}</View>)}
       </Card>
-      {(farm.insights?.length ?? 0) > 0 && <Card title="Worth knowing" icon="star">{farm.insights!.map(x => <View key={x.title} style={{ gap: 4 }}><T bold>{x.title}</T><T soft>{x.do}</T></View>)}<Button kind="alt" title="All insights" onPress={() => go('/insights')} /></Card>}
-      {has('season') && farm.season?.jobs.length > 0 && <Card title={`${farm.season.title}: ${farm.season.name.toLowerCase()}`} icon="calendar"><T soft>{farm.season.weather}</T>{farm.season.jobs.slice(0, farm.user.level < 2 ? 3 : 8).map(j => <View key={j.title}><Told bold about={`${j.title}. ${j.why}`}>{j.title}</Told><T soft>{j.why}</T></View>)}</Card>}
+      {(farm.insights?.length ?? 0) > 0 && <Card title="Worth knowing" icon="star">{farm.insights!.map(x => <Pressable key={x.title} accessibilityRole="button" onPress={() => { const to = route(x.url); if (to) go(to); }} style={{ gap: 4 }}><T bold>{x.title}</T><T soft>{x.do}</T></Pressable>)}<Button kind="alt" title="All insights" onPress={() => go(pageLink('/admin/insights'))} /></Card>}
+      {has('season') && farm.season?.jobs.length > 0 && <Card title={`${farm.season.title}: ${farm.season.name.toLowerCase()}`} icon="calendar"><T soft>{farm.season.weather}</T>{farm.season.jobs.slice(0, farm.user.level < 2 ? 3 : 8).map(j => <View key={j.title}><Told bold about={`${j.title}. ${j.why}`}>{j.title}</Told><T soft>{j.why}</T></View>)}<Button kind="alt" title="The whole farming year" onPress={() => go(pageLink('/admin/season'))} /></Card>}
       {quick.length > 0 && <Row>{quick.map(({ tool: t }) => <Button key={t.to} kind="alt" icon={t.icon as never} title={t.name} onPress={() => go(t.to)} />)}</Row>}
     </Screen>
   );

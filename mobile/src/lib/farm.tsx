@@ -16,7 +16,7 @@ export type Insight = { theme: string; level: 'critical' | 'warning' | 'good' | 
 export type Account = { id: number; code: string; name: string; type: string; group: string | null };
 export type FarmDevice = { id: number; name: string; profile: string; external_id: string | null; cycle_id: number | null };
 export type Farm = {
-  farm: { id: number; name: string; region: string | null; currency: string; purpose: string | null; experience: string | null; address: string; onboarded: boolean; owner: boolean; pinned?: boolean; street?: string | null };
+  farm: { id: number; name: string; region: string | null; currency: string; purpose: string | null; experience: string | null; address: string; onboarded: boolean; owner: boolean; company?: boolean; pinned?: boolean; street?: string | null };
   user: { id: number; name: string; level: number }; farms?: Place[]; plan: { name: string | null; state: string; ends: string | null };
   features: string[]; shown: string[]; toured: boolean; setup: Step[]; hint: Hint | null; answers: number;
   areas: string[];
@@ -29,7 +29,7 @@ export type Farm = {
 export type Step = { key: string; title: string; why: string; url: string; done: boolean; must: boolean };
 export type Hint = { url: string; name: string; icon: string; why: string; new: boolean };
 export type Place = { id: number; name: string; role: string; address: string };
-type Session = { token: string; user: { id: number }; farms: Place[] };
+type Session = { token: string; user: { id: number; staff?: boolean }; farms: Place[] };
 type Action = 'record' | 'task' | 'reminder' | 'animal_event' | 'money' | 'reading';
 
 export const API = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
@@ -59,8 +59,8 @@ export async function api<T>(path: string, options: { method?: string; json?: un
   }
   const body = r.status === 204 ? null : await r.json().catch(() => null);
   if (!r.ok) {
-    const first = body?.errors ? (Object.values(body.errors)[0] as string[])[0] : body?.message;
-    throw new ApiError(first ?? 'Something went wrong. Please try again.', r.status, !!body?.ticket);
+    const first = body?.errors ? (Object.values(body.errors)[0] as string[])[0] : (r.status >= 500 && !body?.ticket) || /^(The route |No query results)/.test(body?.message ?? '') ? '' : body?.message;
+    throw new ApiError(first || (r.status === 404 ? 'We could not find this. It may have been removed.' : r.status === 403 ? 'Your role does not include this.' : 'Something went wrong. Please try again.'), r.status, !!body?.ticket);
   }
   return body as T;
 }
@@ -75,7 +75,8 @@ export const newId = () => Crypto.randomUUID();
 export const money = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 type Ctx = {
-  state: 'loading' | 'out' | 'choose' | 'in'; farms: Place[]; locked: string; farm: Farm | null; online: boolean; waiting: number; problems: string[];
+  /** "hq": the panel of our own team. Everything else belongs to one farm. */
+  state: 'loading' | 'out' | 'choose' | 'in' | 'hq'; staff: boolean; openHq: () => Promise<void>; setFarms: (list: Place[]) => Promise<void>; farms: Place[]; locked: string; farm: Farm | null; online: boolean; waiting: number; problems: string[];
   signIn: (path: 'login' | 'register' | 'login/check', data: Record<string, string>) => Promise<void>; signOut: () => Promise<void>; choose: (id: number) => Promise<void>;
   addFarm: (name: string, pack: string | null) => Promise<void>;
   save: (type: Action, data: Record<string, unknown>) => Promise<void>; refresh: () => Promise<void>; clearProblems: () => void;
@@ -90,6 +91,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Ctx['state']>('loading');
   const [farm, setFarm] = useState<Farm | null>(null);
   const [farms, setFarms] = useState<Place[]>([]);
+  const [staff, setStaff] = useState(false);
   const [locked, setLocked] = useState('');
   const [online, setOnline] = useState(true);
   const [waiting, setWaiting] = useState(0);
@@ -102,7 +104,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
     await storage.secret.clear();
     await storage.wipe();
     await notify.clearAll();
-    setFarm(null); setFarms([]); setLocked(''); setWaiting(0); setProblems([]); setState('out');
+    setFarm(null); setFarms([]); setStaff(false); setLocked(''); setWaiting(0); setProblems([]); setState('out');
   }, []);
 
   /** The phone's own alarms ring with no signal and with the app closed, for every farm on this phone. */
@@ -167,6 +169,9 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       farmId = await storage.read<number>('farmId');
       const places = await storage.read<Place[]>('farms') ?? [];
       setFarms(places);
+      const ours = !!(await storage.read<boolean>('staff'));
+      setStaff(ours);
+      if (ours && (await storage.read<string>('panel')) !== 'farm') { farmId = null; return setState('hq'); }
       if (!farmId && places.length > 1) return setState('choose');
       // A copy saved by an older version of the app was kept under one name.
       setFarm(await storage.read<Farm>(`farm.${farmId}`) ?? await storage.read<Farm>('farm'));
@@ -183,7 +188,9 @@ export function FarmProvider({ children }: { children: ReactNode }) {
   }, [state, refresh]);
 
   const value = useMemo<Ctx>(() => ({
-    state, farms, locked, farm, online, waiting, problems, refresh,
+    state, staff, farms, locked, farm, online, waiting, problems, refresh,
+    setFarms: async list => { await storage.write('farms', list); setFarms(list); },
+    openHq: async () => { setState('loading'); farmId = null; await storage.write('panel', 'hq'); setFarm(null); setLocked(''); setState('hq'); },
     clearProblems: () => setProblems([]),
     can: area => !!farm?.areas.includes(area),
     // A copy saved by an older version of the app has no list: the server still decides.
@@ -202,6 +209,10 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       farmId = pick;
       await storage.write('farms', r.farms); setFarms(r.farms);
       others.current = 0;
+      // Our own team starts in the administration, and opens a farm from there.
+      const ours = !!r.user.staff;
+      await storage.write('staff', ours); setStaff(ours);
+      if (ours) { farmId = null; await storage.write('panel', 'hq'); setFarm(null); return setState('hq'); }
       if (!pick) { setFarm(null); return setState(r.farms.length ? 'choose' : 'in'); }
       await storage.write('farmId', pick);
       setState('in');
@@ -214,6 +225,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       setState('loading');
       farmId = id;
       await storage.write('farmId', id);
+      await storage.write('panel', 'farm');
       setFarm(saved); setLocked('');
       setState('in');
       void (running.current ? running.current.then(refresh) : refresh());
@@ -238,7 +250,7 @@ export function FarmProvider({ children }: { children: ReactNode }) {
       // A sync already running has read the queue, so send this item straight after it.
       void (running.current ? running.current.then(refresh) : refresh());
     },
-  }), [state, farms, locked, farm, online, waiting, problems, refresh, reset]);
+  }), [state, staff, farms, locked, farm, online, waiting, problems, refresh, reset]);
 
   return <FarmContext.Provider value={value}>{children}</FarmContext.Provider>;
 }

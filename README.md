@@ -95,7 +95,7 @@ Reminders ring on phones through the phone's own alarms. Each time the app opens
 
 Follow `docs/go-live.md`. Also:
 
-- Use MySQL or PostgreSQL, HTTPS, `APP_ENV=production` and `APP_DEBUG=false`. Only SQLite has been tested.
+- Use MySQL or PostgreSQL, HTTPS, `APP_ENV=production` and `APP_DEBUG=false`. The full test suite passes on SQLite and MariaDB 10.11. For cPanel hosting, see `deploy/cpanel/README.md`.
 - Do not seed the demo account.
 - Keep the queue worker running under a supervisor, and set up database backups.
 - Release builds of the phone app need an `https://` API address.
