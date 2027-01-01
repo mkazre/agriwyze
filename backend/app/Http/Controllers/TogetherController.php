@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** Disease near you, reports for banks and insurers, savings groups and co-ops, and lessons. */
+/** Disease near you, reports for banks and insurers, savings groups and co-ops. */
 class TogetherController extends Controller
 {
     public function __construct(private CurrentFarm $at) {}
@@ -236,46 +236,6 @@ class TogetherController extends Controller
         $c->update($request->validate(['name' => 'required|string|max:120', 'place' => 'nullable|string|max:160', 'rules' => 'nullable|string|max:4000', 'share' => 'nullable|numeric|min:0', 'every' => 'required|in:week,month', 'rate' => 'required|numeric|between:0,50']));
 
         return back()->with('ok', 'Saved. Loans that were given before keep their interest.');
-    }
-
-    // ---- Lessons -----------------------------------------------------------------------------------
-
-    public function lessons()
-    {
-        return view('together.lessons', ['lessons' => config('lessons'), 'mine' => LessonPass::where('user_id', auth()->id())->get()->keyBy('lesson')]);
-    }
-
-    public function lesson(string $key)
-    {
-        return view('together.lesson', ['key' => $key, 'l' => config("lessons.$key") ?? abort(404), 'pass' => LessonPass::where('user_id', auth()->id())->where('lesson', $key)->first()]);
-    }
-
-    public function quiz(Request $request, string $key)
-    {
-        $l = config("lessons.$key") ?? abort(404);
-        $request->validate(['a' => 'required|array|size:'.count($l['quiz']), 'a.*' => 'required|integer|between:0,5'], ['a.*' => 'Answer every question.', 'a.required' => 'Answer every question.']);
-        $right = 0;
-        $wrong = [];
-        foreach ($l['quiz'] as $n => [$q, , $ok, $why]) {
-            (int) $request->input("a.$n") === $ok ? $right++ : $wrong[] = [$q, $why];
-        }
-        $percent = (int) round($right / count($l['quiz']) * 100);
-        $p = LessonPass::firstOrNew(['user_id' => auth()->id(), 'lesson' => $key]);
-        $p->fill(['tries' => $p->tries + 1, 'best' => max((int) $p->best, $percent)]);
-        if ($percent >= 80 && ! $p->passed_at) {
-            $p->fill(['passed_at' => now(), 'name' => $request->user()->name, 'code' => strtoupper(Str::random(10))]);
-        }
-        $p->save();
-
-        return back()->with(['quiz' => $percent, 'wrong' => $wrong] + ($percent >= 80 ? ['ok' => "You passed with {$percent}%."] : []));
-    }
-
-    /** Anyone with the code can check that a certificate is real. */
-    public function certificate(string $code)
-    {
-        $p = LessonPass::where('code', strtoupper($code))->whereNotNull('passed_at')->first();
-
-        return response()->view('site.certificate', ['p' => $p, 'l' => $p ? config("lessons.{$p->lesson}") : null], $p ? 200 : 404)->header('X-Robots-Tag', 'noindex');
     }
 
     // ---- Our own team -------------------------------------------------------------------------------

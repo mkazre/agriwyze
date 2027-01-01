@@ -1,0 +1,4 @@
+@php($t = fn ($v) => money(round($v * (1 + $tax / 100), 2)))
+<div class="card buycourse" id="buy"><h2>{{ isset($course) ? 'Open this course' : 'Open every course' }}</h2><p>Courses are not part of the package. Everyone on your farm can use what you buy, and each person gets their own certificate.</p>
+<div class="grid g2">@isset($course)<form method="post" action="/admin/lessons/buy/{{ $course }}" class="card">@csrf<p class="price">{{ $t($price['one']) }}</p><p><strong>{{ $name }}</strong><br>Pay once, and it stays yours.</p><button class="btn">Buy this course</button></form>@endisset
+<form method="post" action="/admin/lessons/buy/all" class="card">@csrf<p class="price">{{ $t($price['all']) }}</p><p><strong>All {{ count(\App\Support\Lessons::courses()) - 1 }} courses</strong><br>For one year, with every new lesson.</p><button class="btn {{ isset($course) ? 'alt' : '' }}">Open all courses</button></form></div></div>

@@ -100,7 +100,9 @@ Route::middleware('auth')->group(function () {
     });
 });
 Route::get('r/{code}', [\App\Http\Controllers\TogetherController::class, 'openReport'])->middleware('throttle:30,1');
-Route::get('c/{code}', [\App\Http\Controllers\TogetherController::class, 'certificate'])->middleware('throttle:60,1');
+Route::get('how-to', [\App\Http\Controllers\ManualController::class, 'index']);
+Route::get('how-to/{key}', [\App\Http\Controllers\ManualController::class, 'show']);
+Route::get('c/{code}', [\App\Http\Controllers\LessonController::class, 'certificate'])->middleware('throttle:60,1');
 Route::get('hooks/whatsapp', [\App\Http\Controllers\TalkController::class, 'hello'])->middleware('throttle:30,1');
 Route::post('hooks/whatsapp', [\App\Http\Controllers\TalkController::class, 'hook'])->middleware('throttle:1200,1');
 Route::get('push/key', [\App\Http\Controllers\BellController::class, 'key'])->middleware('auth');
@@ -144,6 +146,10 @@ Route::prefix('platform')->middleware(['auth', 'super'])->group(function () {
     Route::post('notifications', [\App\Http\Controllers\BellController::class, 'save']);
     Route::get('bell/{id}', [\App\Http\Controllers\BellController::class, 'open'])->whereNumber('id');
     Route::get('market', [\App\Http\Controllers\MarketDeskController::class, 'index']);
+    Route::get('lessons', [\App\Http\Controllers\LessonController::class, 'desk']);
+    Route::post('lessons/prices', [\App\Http\Controllers\LessonController::class, 'prices']);
+    Route::post('lessons/give', [\App\Http\Controllers\LessonController::class, 'give']);
+    Route::post('lessons/{id}/stop', [\App\Http\Controllers\LessonController::class, 'stop'])->whereNumber('id');
     Route::get('together', [\App\Http\Controllers\TogetherController::class, 'desk']);
     Route::post('together/{what}/{id}', [\App\Http\Controllers\TogetherController::class, 'decide'])->whereIn('what', ['yes', 'no', 'pool'])->whereNumber('id');
     Route::get('market/orders/{id}', [\App\Http\Controllers\MarketDeskController::class, 'order'])->whereNumber('id');
@@ -220,9 +226,13 @@ Route::prefix('admin')->middleware(['auth', 'farm'])->group(function () {
     Route::post('groups/{id}/entries/{entry}', [\App\Http\Controllers\TogetherController::class, 'voidEntry'])->whereNumber(['id', 'entry']);
     Route::post('groups/{id}/people/{person?}', [\App\Http\Controllers\TogetherController::class, 'member'])->whereNumber(['id', 'person']);
     Route::post('groups/{id}/meetings/{meeting?}', [\App\Http\Controllers\TogetherController::class, 'meeting'])->whereNumber(['id', 'meeting']);
-    Route::get('lessons', [\App\Http\Controllers\TogetherController::class, 'lessons']);
-    Route::get('lessons/{key}', [\App\Http\Controllers\TogetherController::class, 'lesson']);
-    Route::post('lessons/{key}', [\App\Http\Controllers\TogetherController::class, 'quiz'])->middleware('throttle:20,1');
+    Route::get('guide', [\App\Http\Controllers\ManualController::class, 'index']);
+    Route::get('guide/{key}', [\App\Http\Controllers\ManualController::class, 'show']);
+    Route::get('lessons', [\App\Http\Controllers\LessonController::class, 'index']);
+    Route::get('lessons/course/{course}', [\App\Http\Controllers\LessonController::class, 'course']);
+    Route::post('lessons/buy/{what}', [\App\Http\Controllers\LessonController::class, 'buy'])->middleware('throttle:20,10');
+    Route::get('lessons/{key}', [\App\Http\Controllers\LessonController::class, 'show']);
+    Route::post('lessons/{key}', [\App\Http\Controllers\LessonController::class, 'quiz'])->middleware('throttle:20,1');
     Route::get('say', [\App\Http\Controllers\TalkController::class, 'index']);
     Route::post('say', [\App\Http\Controllers\TalkController::class, 'store'])->middleware('throttle:20,1');
     Route::get('say/{id}', [\App\Http\Controllers\TalkController::class, 'show'])->whereNumber('id');

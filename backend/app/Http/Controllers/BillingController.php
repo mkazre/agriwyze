@@ -82,7 +82,7 @@ class BillingController extends Controller
             }
         }
 
-        return view('site.pay', ['c' => $c, 'paynow' => Paynow::ready(), 'details' => PlatformSetting::get('pay_details'), 'test' => app()->isLocal(), 'back' => $c->farm ? Instance::url($c->farm, $c->purpose === 'order' ? "/admin/store/orders/{$c->order?->number}" : '/admin/billing') : null]);
+        return view('site.pay', ['c' => $c, 'paynow' => Paynow::ready(), 'details' => PlatformSetting::get('pay_details'), 'test' => app()->isLocal(), 'back' => $c->farm ? Instance::url($c->farm, Billing::page($c)) : null]);
     }
 
     public function start(Request $request, string $reference, Billing $billing, Paynow $paynow)

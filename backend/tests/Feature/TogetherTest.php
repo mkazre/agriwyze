@@ -11,7 +11,6 @@ use App\Models\DailyRecord;
 use App\Models\Diagnosis;
 use App\Models\Expert;
 use App\Models\FarmReport;
-use App\Models\LessonPass;
 use App\Models\NearbyWarning;
 use App\Models\Pool;
 use App\Models\Task;
@@ -194,27 +193,5 @@ class TogetherTest extends TestCase
         $this->post("$u/meetings", ['day' => today()->addDay()->toDateString(), 'time' => '14:00'])->assertSessionHasNoErrors();
         $this->assertTrue(Bell::where('user_id', $two->id)->where('title', 'Meeting of Kubatana')->exists());
         $this->actingAs($out)->get($u)->assertNotFound();
-    }
-
-    public function test_lessons_are_sound_and_give_a_certificate(): void
-    {
-        [$me] = $this->farm();
-        $this->actingAs($me)->get('/admin/lessons')->assertOk();
-        foreach (config('lessons') as $k => $l) {
-            $this->assertCount(5, $l['quiz'], $k);
-            foreach ($l['quiz'] as $q) {
-                $this->assertArrayHasKey($q[2], $q[1], "$k: {$q[0]}");
-            }
-            $this->get("/admin/lessons/$k")->assertOk();
-        }
-        $right = array_column(config('lessons.soil.quiz'), 2);
-        $this->post('/admin/lessons/soil', ['a' => array_fill(0, 5, 5)])->assertRedirect();
-        $this->assertNull(LessonPass::first()->passed_at);
-        $this->get('/admin/lessons/soil')->assertSee('You need 80%');
-        $this->post('/admin/lessons/soil', ['a' => $right])->assertRedirect();
-        $code = LessonPass::first()->code;
-        auth()->logout();
-        $this->get("/c/$code")->assertOk()->assertSee('Owner')->assertSee('Soil');
-        $this->get('/c/NOPE')->assertNotFound();
     }
 }

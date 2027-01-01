@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\Notice;
 use App\Models\Charge;
 use App\Models\Farm;
+use App\Models\LessonSale;
 use App\Models\Package;
 use App\Models\PlatformSetting;
 use App\Models\RevenueSchedule;
@@ -86,7 +87,7 @@ class Billing
             // Money that arrives for something already cancelled is kept as a deposit for a person to sort out.
             $stray = $c->status === 'cancelled' || ($c->purpose === 'order' && $c->order->status !== 'placed');
             $c->update(['status' => 'paid', 'gateway' => $gateway, 'gateway_reference' => $theirReference, 'paid_at' => now()]);
-            $account = $stray ? '2310' : ['subscription' => '2300', 'order' => '2310', 'partner' => '2300'][$c->purpose];
+            $account = $stray ? '2310' : match ($c->purpose) { 'order' => '2310', 'lessons' => LessonSale::where('charge_id', $c->id)->value('course') ? '4540' : '2300', default => '2300' };
             Hq::books(fn () => $this->ledger->post(today(), "{$c->reference}: {$c->description}".($stray ? ' (paid after it was cancelled)' : ''), $c->purpose === 'order' || $stray
                 ? [['account' => $gateway === 'manual' ? '1010' : '1030', 'debit' => $c->amount], ['account' => $account, 'credit' => $c->amount]]
                 : [['account' => $gateway === 'manual' ? '1010' : '1030', 'debit' => $c->amount], ['account' => $account, 'credit' => $c->net], ['account' => '2100', 'credit' => $c->tax]], $c));
@@ -99,14 +100,15 @@ class Billing
                 'subscription' => $this->begin($c),
                 'order' => app(Store::class)->paid($c->order),
                 'partner' => $this->partner($c),
+                'lessons' => $this->lessons($c),
             };
 
             return $c;
         });
         if ($done && $done->user) {
-            Notify::send($done->user, 'money', 'Payment received: $'.$this->fmt($done->amount), $done->description, $done->purpose === 'order' ? '/admin/store/orders' : '/admin/billing', $done->farm, false, "paid|{$done->id}");
+            Notify::send($done->user, 'money', 'Payment received: $'.$this->fmt($done->amount), $done->description, self::page($done), $done->farm, false, "paid|{$done->id}");
             Notify::team('Payment received: $'.$this->fmt($done->amount), $done->description, '/platform/payments');
-            Mail::to($done->user->email)->queue(new Notice('Payment received', ["We received \${$this->fmt($done->amount)} for {$done->description}.", "Reference: {$done->reference}."], $done->farm ? Instance::url($done->farm, $done->purpose === 'order' ? '/admin/store/orders' : '/admin/billing') : null, 'Open'));
+            Mail::to($done->user->email)->queue(new Notice('Payment received', ["We received \${$this->fmt($done->amount)} for {$done->description}.", "Reference: {$done->reference}."], $done->farm ? Instance::url($done->farm, self::page($done)) : null, 'Open'));
         }
     }
 
@@ -128,6 +130,30 @@ class Billing
         $s->update(['package_id' => $c->package_id, 'interval' => $c->interval, 'price' => $c->package->price($c->interval), 'period_start' => $start, 'period_end' => $end, 'free' => false, 'cancelled' => false, 'next_package_id' => null, 'next_interval' => null, 'last_notice' => null]);
         $this->earn($c, '4500', $amount, $start, $end);
         app(Access::class)->forget();
+    }
+
+    /** Where the customer finds what they paid for. */
+    public static function page(Charge $c): string
+    {
+        return match ($c->purpose) {
+            'order' => '/admin/store/orders'.($c->order ? '/'.$c->order->number : ''), 'lessons' => '/admin/lessons', default => '/admin/billing'
+        };
+    }
+
+    /** One course is theirs at once and for good. All courses are earned over the year they are open. */
+    private function lessons(Charge $c): void
+    {
+        $s = LessonSale::where('charge_id', $c->id)->lockForUpdate()->firstOrFail();
+        if ($s->course) {
+            $s->update(['starts_at' => now()]);
+
+            return;
+        }
+        $last = LessonSale::open()->whereNull('course')->where('farm_id', $s->farm_id)->max('ends_at');
+        $from = $last ? Carbon::parse($last) : now();
+        $end = $from->copy()->addYearNoOverflow();
+        $s->update(['starts_at' => now(), 'ends_at' => $end]);
+        $this->earn($c, '4540', $c->net, $from, $end);
     }
 
     private function partner(Charge $c): void
@@ -200,12 +226,31 @@ class Billing
             if ($c->status !== 'paid') {
                 throw ValidationException::withMessages(['charge' => 'Only a paid charge can be refunded.']);
             }
+            if ($c->purpose === 'lessons') {
+                $this->refundLessons($c, $reason);
+
+                return;
+            }
             if ($c->purpose !== 'order') {
                 throw ValidationException::withMessages(['charge' => 'Refund part of a subscription with a journal entry in your books, then change the customer\'s dates here.']);
             }
             Hq::books(fn () => $this->ledger->post(today(), "Refund of {$c->reference}: {$reason}", [['account' => '2310', 'debit' => $c->amount], ['account' => $c->gateway === 'manual' ? '1010' : '1030', 'credit' => $c->amount]], $c));
             $c->update(['status' => 'refunded']);
         });
+    }
+
+    private function refundLessons(Charge $c, string $reason): void
+    {
+        $s = LessonSale::where('charge_id', $c->id)->lockForUpdate()->firstOrFail();
+        $ahead = 0;
+        foreach (RevenueSchedule::where('charge_id', $c->id)->get() as $r) {
+            $ahead += round($r->amount - $r->recognised, 2);
+            $r->update(['amount' => $r->recognised]);
+        }
+        $lines = [['account' => '4540', 'debit' => round($c->net - $ahead, 2)], ['account' => '2300', 'debit' => $ahead], ['account' => '2100', 'debit' => $c->tax], ['account' => $c->gateway === 'manual' ? '1010' : '1030', 'credit' => $c->amount]];
+        Hq::books(fn () => $this->ledger->post(today(), "Refund of {$c->reference}: {$reason}", array_values(array_filter($lines, fn ($l) => ($l['debit'] ?? $l['credit']) > 0)), $c));
+        $c->update(['status' => 'refunded']);
+        $s->update(['ends_at' => now()]);
     }
 
     private function fmt(float $v): string

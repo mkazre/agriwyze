@@ -9,7 +9,7 @@ class Starter
 {
     public static function packages(): void
     {
-        $all = Catalog::keys();
+        $all = array_values(array_diff(Catalog::keys(), ['courses']));
         $limits = array_keys(Catalog::limits());
         $pick = fn (string ...$p) => array_values(array_filter($all, fn ($k) => \Illuminate\Support\Str::is($p, $k)));
         $home = $pick('batches', 'health', 'insights*', 'builder*', 'records', 'feeding*', 'season*', 'm.reminders', 'm.tasks', 'm.harvests', 'm.treatments', 'm.plots', 'm.animals', 'm.animal-events', 'doctor', 'community*', 'store*', 'mobile', 'tool*', 'farm.*', 'finance', 'finance.cash', 'report.profit-and-loss', 'role.owner', 'role.worker', 'team', 'dip-plan', 'help.chat');

@@ -45,6 +45,12 @@ Reading receipts and turning words into records uses the same AI key as Doctor.
 
 After the first upload of this version, also look at Packages: receipts, voice, WhatsApp, the market and the Together tools each have their own switch and limit.
 
+## Courses and drawings
+
+Courses are sold apart from the packages. Set the prices under Administration, Courses, before you tell people about them.
+
+The drawings are made by `python art/build.py` and kept in `backend/public/img/art`. The lessons are in `backend/resources/lessons`, and the guide is in `backend/resources/manual/guide.txt`.
+
 ## Putting a backup back
 
 Administration, Backups has the steps: a file called `restore-needed` in `agriwyze-app`, with the name of the copy on the first line and, on a new server, the recovery key on the second. `cron.php` does the rest.

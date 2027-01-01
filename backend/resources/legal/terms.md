@@ -12,6 +12,8 @@ You own what you put in. You allow us to store and use it to run the service, as
 ## Packages and payment
 Prices are on our website. A paid package runs for the period you paid for. When it ends you can still read your records, but not add to them. You can cancel at any time; the package then runs to the end of the paid period. If we make a mistake in a charge, we put it right.
 
+Farming courses are paid apart from the package. One course is paid once and stays open for your farm for as long as we offer the service. A pass for all courses lasts one year from the day of payment, or from the end of the pass you already have, and does not renew by itself. Courses teach good practice. They do not replace a vet, an agronomist or the label of a product. A certificate shows that somebody passed our questions. It is not a state qualification.
+
 ## Buying and selling between members
 The market is a place where farmers and buyers meet. **The sale is between the buyer and the farmer. We are not a party to it, we do not hold the money, and we do not inspect the goods.** Sellers must own what they sell, describe it honestly, keep to medicine waiting times, and have the permits needed to sell and move animals and produce. Buyers should look before they pay. We may remove items and accounts that break these rules.
 

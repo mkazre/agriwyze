@@ -18,6 +18,8 @@ class Native
     /** Style names the phone knows. Others are only for the website. */
     private const NAMES = ['card', 'stat', 'note', 'bad', 'warn', 'row', 'between', 'grow', 'grid', 'g2', 'g3', 'g4', 'stack', 'cols', 'list', 'tile', 'nudge', 'nudge-soft', 'small', 'chips', 'photos', 'meter', 'full', 'lead', 'muted', 'num', 'empty', 'tag', 'good', 'warning', 'critical', 'btn', 'alt', 'red', 'gold', 'dark', 'sm', 'big', 'who', 'head', 'verdict', 'ic', 'product', 'products', 'pic', 'cost', 'pick', 'plan', 'price', 'best', 'bubble', 'staff', 'treat', 'insights', 'switches', 'legend', 'chart', 'drawing', 'cell', 'fields', 'wide', 'plainset', 'link', 'sum', 'board', 'stacks', 'sky', 'skynow', 'skytemp', 'skyfacts', 'skydays', 'job', 'jobdo', 'dose', 'fact', 'val', 'opt', 'ring', 'farmed'];
 
+    private int $drawn = 0;
+
     private const STYLES = ['width', 'height', 'background', 'color'];
 
     private const DATA = ['add-line', 'all', 'fill', 'value', 'default', 'go', 'wait-for', 'rates', 'base', 'rate-said'];
@@ -103,7 +105,7 @@ class Native
         $p = match ($tag) {
             'br' => "\n",
             'svg' => $this->drawing($el, $names),
-            'img' => ['e' => 'img', 'src' => $this->local($el->getAttribute('src')), 'alt' => $el->getAttribute('alt')],
+            'img' => $this->picture($el),
             'hr' => ['e' => 'hr'],
             'input' => $this->input($el),
             'select' => $this->select($el),
@@ -154,6 +156,21 @@ class Native
         }
 
         return array_filter($p, fn ($v) => $v !== null);
+    }
+
+    /** Our own drawings go along with the page, because the phone cannot show an SVG file as a photo. */
+    private function picture(DOMElement $el): ?array
+    {
+        $src = $this->local($el->getAttribute('src'));
+        if (preg_match('~^/img/art/([a-z0-9_.-]+\.svg)~', $src, $m) && is_file($file = public_path('img/art/'.$m[1]))) {
+            if (++$this->drawn > 10) {
+                return null; // a long list stays light on the phone
+            }
+
+            return ['e' => 'svg', 'x' => preg_replace('~<title>.*?</title>| role="img"~s', '', file_get_contents($file)), 'alt' => $el->getAttribute('alt')];
+        }
+
+        return ['e' => 'img', 'src' => $src, 'alt' => $el->getAttribute('alt')];
     }
 
     /** Links and pictures on our own address, without the host. */

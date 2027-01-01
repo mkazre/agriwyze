@@ -20,6 +20,7 @@ class Hq
         '4510' => ['Store sales', 'income', 'sales'],
         '4520' => ['Store commission', 'income', 'sales'],
         '4530' => ['Supplier partner fees', 'income', 'sales'],
+        '4540' => ['Courses sold', 'income', 'sales'],
     ];
 
     public static function farm(): Farm

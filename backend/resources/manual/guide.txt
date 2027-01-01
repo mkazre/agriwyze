@@ -1,0 +1,420 @@
+@ start | flag | Start here | Your first day, the phone app, and how to find your way.
+# first-day | /admin/start | Your first day | Set up a farm in ten minutes, in the right order.
+Everything in the app is built round two things: what you farm, and what you write down. Get these two right, and the rest works by itself.
+- Open Settings. Fill in the name, why you farm, and your hectares. Then press "Find it on the map" and put the pin on your farm.
+- Open My enterprises. Choose what you farm, and start a batch, herd or field. Its jobs and calendar appear at once.
+- Open Today. This is the page for each morning. Do the jobs, and press "Done".
+- At the end of the day press "Record today" and write the numbers of the day.
+- Write money in and out under Money, on the same day.
+! Getting started shows the steps that are left, and has a guided tour. You can take the tour again at any time.
+? Can I change my mind later? | Yes. You can add, change or close batches, and change the settings on any day.
+# find | /admin/start | Find your way | The menu, the search box and how much you see.
+The dark bar on the left has the sections. The white bar shows the tools in that section. On a phone press "Menu".
+- Press "Search or jump to", or Ctrl and K, and type a word such as "dip" or "invoice".
+- Press a round question mark beside a word to read what it means.
+- On Getting started, choose how much you want to see: the basics, more, or everything.
+! If a tool from this guide is not in your menu, look at "How much do you want to see?" first. Then look at your package.
+? Where do I ask a person? | Open Help tickets, or press the help button and write your question.
+# phone | /admin/notifications | The phone app | The same farm in your pocket, also without signal.
+Everything you do on the phone is on the website too, and the other way round.
+- Sign in with the same email and password.
+- Say yes when the phone asks about notifications. Reminders then ring at their time.
+- Without signal you can still tick jobs and write records. They are sent when the signal is back.
+- If you have more than one farm, choose the farm under More.
+! Reminders ring on the phone itself, so they also work in a field without signal.
+? I do not get messages on my phone. Why? | Look at Notifications on this site, and at the settings of the phone for this app. Both must be on.
+# people | /admin/settings | Add your people | Each person signs in with their own name.
+Do not share one password. With their own account you see who did what, and each one sees only what they need.
+- Open Settings, and go to "People with access".
+- Type the email, a first password and the role.
+- Give a worker the worker role: jobs and records, but no money. Give your bookkeeper the role for money.
+- Tell them to change the password on the first day.
+! When somebody leaves, take their access away on the same day, on the same page.
+? Does each person cost more? | Your package says how many people may sign in. Billing shows how many you have used.
+# farms | /admin/farms | More than one farm | Each farm has its own records, money and package.
+- Open Your farms to see them all, and press one to open it.
+- To add another, type its name, choose a package to try, and press "Add this farm".
+- The name of the open farm is at the top of the menu. Look at it before you write something down.
+! Nothing is mixed. Stock, money and workers of one farm never appear in another.
+? Can a worker see all farms? | Only the farms where you gave them access.
+
+@ day | sun | Each day | Jobs, records, reminders and weather.
+# today | /admin | Today | Start here each morning.
+Today puts what matters most on top: danger first, then the jobs of the day.
+- Read the red box first. It shows an alarm from a device or the weather.
+- Go through "Your jobs". Press "How to do it" if you are not sure, then "Done".
+- For a check, such as eyelids or leaves, press "Looked, all fine" or "I found something".
+- Press "Record today" beside a batch and write eggs, deaths, feed or milk.
+- Look at "Next 7 days", so that you have medicine and feed ready.
+! If a job was done by something else, press "Something else", and type the product and the date.
+? A job does not fit my farm. What now? | Press "Skip it this time". It comes back only if the plan repeats it.
+# enterprises | /admin/enterprises | Start a batch, herd or field | The step that switches everything else on.
+- Open My enterprises and press what you farm.
+- Type the number of animals or the hectares, and the day it started.
+- Give it a name that your workers understand, such as "House 1" or "River field".
+- Press start. You get the jobs, treatments, feeding and target weights for it.
+- Open the batch at any time to see growth, costs and profit.
+! Close a batch when it is sold. Then its profit is final, and you can compare it with the next.
+? I started weeks ago. Can I still add it? | Yes. Type the real first day. The app asks which treatments were already done.
+# records | /admin | Daily records | Two minutes that save a batch.
+- On Today press "Record today" beside the batch.
+- Write what you counted: deaths, feed, water, eggs, milk or weight. Leave empty what you did not measure.
+- Save. If a number is far from normal, you see a warning and what to do.
+! Water is the best early sign. Birds drink less a day before you see that they are ill.
+? I made a mistake. | Open the day again and save the right number. It takes the place of the old one.
+# say | /admin/say | Say it | Speak or type one sentence, and it becomes records.
+- Open "Say it", and speak, or type what happened: "collected 42 eggs, two hens died, paid 30 dollars for feed".
+- Press "Write it down" and wait a moment.
+- Look at each part. Choose the right batch, and take the tick away from what is wrong.
+- Press "Save".
+! It understands eggs, milk, deaths, feed, water, weights, rain, harvests, money, jobs and reminders.
+? Is my voice kept? | No. The voice note is deleted as soon as its words are written down.
+# reminders | /admin/m/reminders | Reminders | The phone rings at feeding time.
+- Press "Add". Give it a name, a time and the days.
+- Or take one from "We suggest these for your farm".
+- Tick it off when it is done, on the phone or on Today.
+! A feeding plan can make all its reminders for you: press "Save and remind me at feeding times" in the feeding guide.
+? It rings too early or late. | Look at the time zone under Emails, and at the clock of your phone.
+# tasks | /admin/m/tasks | Tasks for your team | Give a job to a person, with a date.
+- Press "Add". Write the job, the day, and choose the worker.
+- The worker sees it on Today, and ticks it off.
+- Jobs that are late turn red, for you and for them.
+! Start the day by looking at the late ones. One finished job is better than three new ones.
+? Can jobs repeat? | Use a reminder for something that comes each day, and a treatment for something that comes each few weeks.
+# weather | /admin/weather | Weather for your farm | What the days ahead mean for what you farm.
+- Put the pin on your farm under Settings. Without it you see the middle of your district.
+- Read "What the weather asks of you", and do it.
+- Look at "Spray clock" before you spray, and at "Water this week" before you irrigate.
+- "When to plant" shows the best weeks for a crop, and how much water to add.
+- For more, press "Write my weather plan", and Agriwyze AI makes a plan for your week.
+! Green is a good day for it, orange means take care, and red means wait.
+? Is it exact? | The next three days are quite sure. Later days can change, so look again.
+# fires | /admin/fires | Fires near you | Seen from space in the last day.
+- Open the page. You see fires near your pin, how far they are, and if the wind blows to you.
+- If one is close and the wind comes your way, warn neighbours and move animals first.
+- Read "Before the dry months" in May, and cut your firebreak in time.
+! Satellites can miss small fires, and fires below cloud. If you smell smoke, go and look.
+? Why do I see a fire where there is none? | The satellite sees heat. A hot roof or a factory can look the same.
+# season | /admin/season | The farming year | What this month asks of you.
+- Press a month. You see its jobs for what you farm.
+- Press the button that adds the jobs of the month to your tasks.
+! Look one month ahead when you order seed, vaccine and feed.
+? Is it the same everywhere? | It follows your rainfall region, which you can change in Settings.
+
+@ health | alert | Health and growth | Keep animals and crops well.
+# doctor | /admin/doctor | Doctor | A photo, a likely cause, and what to do first.
+- Choose what it is, and add up to four photos: one of the whole plant or animal, and close ones of the sick part.
+- Write what you have noticed, and since when. Choose the batch.
+- Press "Diagnose". Wait a moment, and read the cause, how sure it is, and the first steps.
+- If you start a treatment from the scan, its days and waiting time go to your list.
+! Take photos in daylight, with no flash, and hold still. A sharp photo gives a better answer.
+? Can I trust it? | Look at how sure it is. If it is not sure, or several animals are ill, ask a vet. The page has a button for that.
+# treatments | /admin/health | Treatments and sprays | Every vaccine, dip and spray, with dose and day.
+- Open it after you start a batch. Tell it what was already done.
+- Do what stands under "Do now, and in the next 7 days". Press "How to do it" for dose and method.
+- Press "Done", and the next date is set by itself.
+- "Have ready for 30 days" is your shopping list.
+- At the bottom you can add a job of your own.
+- "History" opens your Treatment history: every medicine and spray you gave, for a buyer or a vet.
+! After a medicine the app counts the waiting days, and stops a sale until meat, milk, eggs or crops are safe.
+? I used another product. | Press "Something else", and type the name on the bottle and the waiting days on its label.
+# feeding | /admin/feeding | Feeding guides | What to feed, how much and when.
+- Choose what you feed, and type how many you have.
+- Press "Work it out". You see each feed, the kilograms for a day, and the water.
+- Press "Save and remind me at feeding times", if you want the phone to ring.
+- Further down you see the bags and the cost for the whole batch. Type your own prices.
+! Change feed over several days. A sudden change makes animals ill.
+? Can I mix my own feed? | Yes. See Recipes and the Ration optimiser under Stock.
+# animals | /admin/m/animals | Animal register | One page for each animal.
+- Press "Add". Type the ear tag, species, breed, sex and day of birth.
+- Under Animal events write weights, matings, births, treatments and deaths.
+- Open an animal to see its whole life and its mother and father.
+! Begin with your breeding females. They decide how your herd grows.
+? Do I need this for chickens? | No. For flocks the batch is enough.
+# insights | /admin/insights | Insights | What your records try to tell you.
+- Open it once a week. The most important thing is on top, with what to do about it.
+- Press the button beside it to go straight to the right page.
+- For a longer look press "Write my report", and Agriwyze AI writes one from your own numbers.
+! It gets better with each day that you record. With empty days it can say little.
+? Who sees my insights? | Only people with access to your farm.
+
+@ land | leaf | Your land | Fields, soil, satellite and buildings.
+# plots | /admin/m/plots | Fields and houses | Give each place a name.
+- Press "Add". Write the name, type, hectares, and how many animals it holds.
+- Choose the place when you start a batch or field.
+- After some seasons, compare which place earns most.
+! Use names that your workers already say.
+? Can I change a name later? | Yes, and old records keep their place.
+# soil | /admin/soil | Soil and lime | How sour your land is, and how much lime it needs.
+- Choose the field, and pin it, or stand in it and press "I am standing in the field".
+- Save. You see the pH, what plant food is short, and the lime for your hectares.
+! It is an estimate from a map. Before you buy a lot of lime, send a soil sample to a laboratory.
+? When do I spread lime? | At least a month before planting, and mix it into the soil.
+# satellite | /admin/satellite | Fields from above | See the weak corner before you walk there.
+- Pin the field and type its size.
+- New pictures come every few days, when there is no cloud. Green is strong, yellow is weak.
+- Walk to the yellow part first. Look for water, pests and hunger.
+! Compare with last month, not only with the field of your neighbour.
+? Why is there no new picture? | Clouds were in the way. The next one comes in a few days.
+# builder | /admin/builder | Farm builder | A plan, a list and a price for your building.
+- Choose what you want to build: a poultry house, pond, kraal, goat house, field or orchard.
+- Type the number of animals or the size. You get a drawing, the materials and the cost.
+- Change prices to those of your shop.
+- Save or print it. Or ask us to build it, and we send you a price.
+! Build for the size you want in two years, but start with half.
+? Are the sizes right? | They follow farming manuals for warm countries. A builder must still look at your soil and wind.
+# prices | /admin/prices | Food prices | What food costs near you, and when it sells best.
+- Choose a food and press "Show". You see towns close to you.
+- Look at the months: they show when it is usually dear.
+- Write what you hear at the market under My market prices. It takes off transport and losses for you.
+! Plan planting so that you sell in a dear month.
+? The price here is different from my market. | It is an average for a town. Your own notes are closer to the truth.
+
+@ stock | box | Stock and feed | What is in the store room, and what it costs.
+# stock-room | /admin/stock | Stock | Know what you have, and what it is worth.
+- Make an item for each thing you keep: press "New item". You find them all again under Stock items.
+- When you buy, press "Buy stock". It goes into the store room and into your books.
+- Under "Use or adjust" choose the item, how much, and the batch that used it. The cost goes to that batch.
+- Set a reorder level, and you are warned before it runs out.
+! Count the store room once a month. Put the real number in, and the difference shows you losses.
+? What is average cost? | What one unit cost you on average, over all you bought.
+# recipes | /admin/m/recipes | Recipes | Your own feed mix and its true cost.
+- Press "Add", and give the mix a name and the size of one batch.
+- Add the ingredients from your stock.
+- When you mix it, press the button to produce it. Ingredients go out, and the mix comes in.
+! You can use recipes for anything you make: feed, jam, peanut butter, sausages.
+? Where does the price come from? | From what you really paid for the ingredients.
+# ration | /admin/ration | Ration optimiser | The cheapest mix that still feeds them well.
+- Choose the animal and the size of the mix.
+- Tick what you can buy, and type today's prices.
+- Press "Find cheapest mix". You get kilograms of each, and the cost.
+! Set "Most allowed" for things that animals do not like in large amounts.
+? It finds no mix. | Tick one more source of protein, such as soya or sunflower cake.
+# store | /admin/store | The store | Feed, medicine and tools, brought to you.
+- Search, open a product, and put it in the basket.
+- Open "Basket", look at the amounts, and order. Then pay.
+- You get a message when it is packed and sent. Press that you have it when it comes.
+! What you order here can go straight into your stock and your books.
+? Something is missing or broken. | Open the order and write to us there. Do it on the day it comes.
+
+@ sell | store | Sell and buy | The market for farms and buyers.
+# sell-something | /admin/market/new | Put something up for sale | Animals, eggs, milk and crops, seen by buyers.
+- First open "How I sell": your phone, how you are paid, and where you deliver. Buyers see this only after you agree.
+- Press "Put something up for sale". Choose the kind, and type amount, unit and price.
+- Add clear photos from today.
+- Tick "Show buyers proof from my records", if you want: age, vaccines and waiting time.
+- Press "Put up for sale", or save it for later.
+! For a harvest that comes later, fill in "Ready from". People can then order ahead.
+? Do buyers see where I live? | No. They see the town, and about how far it is.
+# market-orders | /admin/market/orders | Answer an order | Agree, hand over, get paid.
+- You get a message when somebody orders. Open it within three days.
+- Say yes, say no, or send another price.
+- After a yes you both see the phone numbers. Agree on the day.
+- When money comes, write it in. When it is handed over, press that too.
+- At the end you can write the sale into your books with one button.
+! Do not hand over before the money is in your hand or on your phone. Never send a PIN to anyone.
+? The buyer did not come. | Cancel the order with a reason. The amount is free to sell again.
+# wanted | /admin/market/wanted | What buyers look for | Answer people who need what you have.
+- Look here each week. Buyers write what they need, how much, and by when.
+- If you have it, answer with one of your offers.
+! You can also plan from this page: grow what people ask for.
+? Nothing fits me. | Look again next week, and put your own offers up. Buyers who watch for them get a message.
+# buying | /market | Buy from farms | For families, shops, hotels and traders.
+- Open the market. You can look without an account.
+- Search by kind and town, or write what you want under "Saved and wanted".
+- Order, offer your own price, or ask the farm a question.
+- When the farm agrees, you see its phone number and how to pay.
+- After you have it, rate the farm. It helps the next buyer.
+! Look at animals and produce before you pay in full.
+? Who do I pay? | The farm. We bring you together, and do not hold the money.
+# experts | /admin/experts | Book a vet or agronomist | A visit or a call, at a price you see first.
+- Open the page. You see people close to you whose number we have checked.
+- Press "Look and book", choose a visit or a call, a day and a time, and write what is the matter.
+- Tick the box if they may see your batches and treatments before they come. Never your money.
+- After the visit you find their report here.
+! Call at once when several animals die. Do not wait for a booking.
+? How do I pay? | You pay the expert directly, as they wrote on their page.
+
+@ together | together | Farm together | Share costs, trips, warnings and savings.
+# group-buying | /admin/group-buying | Buy together | One big order, a better price for all.
+- Look at "Open near you", and add your part.
+- Or press "Start a group order": what, the smallest order, the price together and alone, and the last day.
+- When enough farms are in, the one who started it says that it goes ahead.
+- Pay and collect as written there.
+! Pay only when you trust that it goes ahead. We do not hold the money.
+? Not enough farms joined. | Then it closes, and nobody pays. Try again with a later day.
+# trips | /admin/trips | Share a trip | Fill the lorry, share the cost.
+- If you drive with space left, press "Offer space": from, to, day and room.
+- If you need a lift for your crates, find a trip and say how much you bring.
+- The cost is shared by what each one loads.
+! Put your name on your crates, and be there early.
+? Who answers for damage? | Agree on that before you load. Write it in the messages of the trip.
+# nearby | /admin/nearby | Disease near you | An early warning from farms around you.
+- You get a message when several farms close to you report the same signs.
+- Open it, and do the steps on that same day.
+- Check your own animals with Doctor, or ask a vet.
+! Let your scans help others: the switch is on this page. We never say which farm, or how many.
+? I got a warning, but all are well. | Good. Keep visitors out for two weeks, and keep looking.
+# groups | /admin/groups | Savings groups and co-ops | The book of your group, open to every member.
+- One person starts the group and writes the rules. The others join with the code.
+- The treasurer writes each saving, loan, repayment and fine.
+- Every member sees their own line, and what the group has.
+- Call meetings here, and everyone gets a message.
+! Read the book aloud at each meeting. Then nobody can doubt it.
+? Is our money here? | No. This is only the book. The money stays in your box or bank.
+# community | /admin/community | Community | Ask people who farm the same.
+- Choose your name there. Find a group for your animal or crop, and join.
+- Write a question, with a photo if it helps.
+- Press "helpful" on answers that helped you.
+! Do not write your address, a PIN or a password there.
+? Somebody is rude or sells lies. | Report it with the button. Our team looks at each report.
+# lessons | /admin/lessons | Lessons | Learn one thing well, in a few minutes.
+- Choose a course for what you farm. The first lesson of each course is free, and the lessons for every farm are free too.
+- Read, answer the questions, and you pass with at most one mistake.
+- Pass all lessons of a course, and you get a certificate that anyone can check.
+- To open a whole course, press the button to buy it. Everyone on your farm can then use it.
+! One lesson each evening, and try it on the farm the next day.
+? Is it part of my package? | No. Courses are paid apart, once for one course, or by the year for all.
+
+@ money | wallet | Money | From the first receipt to a report for the bank.
+# money-in-out | /admin/finance | Money in and out | The habit that shows if you earn.
+- Open Money. Under "Money in or out" choose the direction, the amount and the day.
+- Choose what it was for, the batch, and cash, bank or mobile money.
+- Press "Post".
+- Open Profit and loss each month, and Margin by batch after each sale.
+! Write it on the same day. In a week you forget half.
+? I posted something wrong. | Open Journal, and reverse the entry. Then post the right one.
+# receipts | /admin/receipts | Scan a receipt | Photograph it, check it, done.
+- Lay the receipt flat, in good light, with all corners in the picture.
+- Open Receipts, take the photo or choose a file, and press "Read it".
+- Check the shop, the day, each line and the total. Choose the batch for each line.
+- Press "Save in my books".
+! Read the orange box. It tells you when lines and total do not fit together.
+? Can I throw the paper away? | Ask your tax adviser. In many places you must keep it for some years.
+# invoices | /admin/finance/invoices/sale | Sales and purchases | Who owes you, and whom you owe.
+- Press "New sale" or "New purchase". Choose the person, the day and the lines.
+- Save it as a draft, and post it when it is right.
+- When money comes, open it and write the payment.
+- "Who owes you" under Reports shows everything that is still open.
+! Items that you buy with a purchase go into your stock.
+? How do I give money back? | Make a credit note from the invoice. Do not delete a posted one.
+# contacts | /admin/m/contacts | Customers and suppliers | One card for each person you trade with.
+- Press "Add". Write the name, if they buy or sell, the phone, and how many days they have to pay.
+- Choose them on a sale or purchase, and the day to pay is filled in by itself.
+- "Who owes you" under Reports then shows each one, and for how long.
+! Write the phone number. You need it on the day when money is late.
+? Do they see my books? | No. Only people with access to your farm do.
+# repeat | /admin/finance/recurring | Repeating invoices | Rent, wages or a weekly egg order.
+- Open an invoice that you already have, and press to repeat it.
+- Choose how often, and the next day.
+- It is then made for you each time.
+! Look at the list each month, and stop what is no longer true.
+? Are they sent to the customer? | They are made in your books. You send them.
+# reports | /admin/finance/reports/profit-and-loss | Reports | Did I earn, and where?
+- Profit and loss: income less costs, for the days you choose.
+- Enterprise margins: which batch or field earned most.
+- Cash flow: where the cash went.
+- Balance sheet: what you own and what you owe.
+- Press "Print or save PDF" to give one to somebody.
+! Profit is not cash. You can earn and still have an empty pocket, if buyers owe you.
+? The profit looks wrong. | Look for costs without a batch, and for feed that you used but did not write out of stock.
+# forecast | /admin/finance/forecast | Cash forecast | The next 90 days, before they come.
+- Enter your open invoices and bills with the day they are due.
+- Open the page. The line shows your cash, and the day it would run out.
+- Move a purchase or chase a payment until the line stays above zero.
+! Look at it before you order chicks or fertiliser.
+? It does not know my harvest. | Enter the sale as a draft or a budget, and it is counted.
+# budgets | /admin/m/budgets | Budgets | Set a limit before you begin.
+- Press "Add", choose the batch, the kind of cost and the amount.
+- Or take a suggestion that is made from your earlier batches.
+- Open the batch to see how much is left.
+! Add ten in a hundred for surprises.
+? What if I go over? | You are not stopped. You see it in time to act.
+# bank | /admin/finance/bank | Bank and mobile money | Load a statement, and let it match.
+- Get a CSV file from your bank or mobile money.
+- Choose the account, load the file, and press "Load and match".
+- Say yes to the matches, and post what is new.
+- Then open Reconcile, tick the lines, and type the balance of the statement.
+! Do it once a month. A difference then is small and easy to find.
+? What is a CSV file? | A simple table. Banks call it "export" or "download for Excel".
+# bookkeeper | /admin/m/accounts | For your bookkeeper | Headings, tax, equipment and the journal.
+Most farmers never need these pages. Somebody who keeps books will look for them.
+- Chart of accounts: the headings that your money is sorted under. Add your own, but leave the ready ones.
+- Tax rates: VAT and others, each with the day it starts. Choose them on invoices.
+- Assets and wages: add equipment, and post its loss in value and unpaid wages at the end of each month.
+- Journal: every entry, and a place to write one by hand.
+- In Settings you can lock the books up to a day, so that nobody changes a closed month.
+! Give the bookkeeper their own access with the role for money. Then you do not have to share a password.
+? Can I take my figures with me? | Yes. Lists have "Export CSV", and reports can be printed or saved as PDF.
+# loan | /admin/farm-report | Loan and insurance report | Proof for the bank, from your own records.
+- Choose loan or insurance, type how much and what for, and press "Make the report".
+- Read it yourself first. Is everything true and complete?
+- Give the link or the printed page to the bank. They can check that nothing was changed.
+- You can stop the link at any time.
+! Record for at least six months before you ask. Banks trust a long, steady line.
+? Does it promise a loan? | No. The bank decides. The report shows them your numbers.
+# advisor | /admin/advisor | Profit adviser | Ask about your own numbers.
+- Write a question, such as "Why did I earn less on batch 2?"
+- Or ask for a plan: what you want to farm, the size and the cash you have.
+- Read the plan, and change the prices to those you know.
+! It knows only what you wrote down. Good records give good answers.
+? Is it always right? | No. Use it to think, and check prices before you spend.
+# tools | /admin/tools | Calculators | Quick answers, without paper.
+- Choose one: sell now or wait, break-even price, planting numbers, water, loan and more.
+- Type your numbers. The answer comes at once, with a sentence that explains it.
+! Use "sell now or wait" in the last week of each batch.
+? Are my numbers saved? | No. They are only for that answer.
+# rates | /admin/rates | Exchange rates | For sales and bills in other money.
+- See today's rates, and work out an amount.
+- On an invoice in another currency the rate is filled in by itself.
+- If you agreed on your own rate, write it under My own rates.
+! For tax, use the rate that your tax office publishes.
+? The rate at the shop is different. | Shops and changers use their own. Write down the one you really got.
+
+@ team | users | Team and devices | People, work and sensors.
+# workers | /admin/m/workers | Workers and work log | Who worked, where, and what it cost.
+- Add each worker with their pay.
+- Under Work log write the days or hours and the batch.
+- Wages then count in the cost of that batch.
+- At the end of the month post the wages under Assets and wages.
+! A worker in this list cannot sign in. For that, add them in Settings as well.
+? Do I have to log every day? | It helps. Once a week is the least.
+# devices | /admin/devices | Devices and alarms | A thermometer that never sleeps.
+- Press "Add device", choose the type, and type its number.
+- Choose the batch and the place.
+- Under Alert rules set a limit, such as above 30 degrees, and what to do.
+- When the limit is passed you get a message at once, also at night.
+! Start with one thermometer in the chicken house. It pays for itself in one hot week.
+? Which devices work? | The page lists them, and shows how their data gets in.
+
+@ account | sliders | Messages and account | Choose what reaches you, and pay.
+# notifications | /admin/notifications | Notifications and WhatsApp | Choose what may ring.
+- Press "Switch on for this device" on each phone or computer.
+- Tick what you want to hear about, and set quiet hours. Urgent warnings still come.
+- If you see a WhatsApp card, press "Connect WhatsApp" and send the code. You can then write JOBS, or send records, photos of receipts and voice notes.
+- To stop, write STOP.
+! Leave "Warnings" on, whatever else you switch off.
+? I see no WhatsApp card. | It is not open yet, or it is not part of your package.
+# emails | /admin/emails | Emails | Your morning plan in the mailbox.
+- Choose the mails you want, and the time of the morning plan.
+- Press "Send my morning plan" to see one now.
+! If it does not come, look in the spam folder, and mark it as wanted.
+? Can I stop them all? | Yes. Take all ticks away and save.
+# billing | /admin/billing | Package and payments | What you have, what you used, what it costs.
+- See your package and how much of each limit you have used.
+- To change, press the button of another package. Days that you already paid for are taken off.
+- Pay, and you get a message when it has come in.
+! We never take money by ourselves. You get a reminder before the end.
+? What happens if I do not pay? | You can still read all your records. You cannot add new ones until you pay.
+# information | /admin/information | Where our figures come from | And how your data is used.
+- Open "About our information" to see the sources for doses, feeding, weather, soil and prices.
+- Below that you can read how your data and photos are used.
+- Want to know more about one figure? Ask us there.
+! A figure from a book is a start. What you measure on your own farm is better.
+? Do you sell my data? | Read the privacy policy. It says what we do and do not do.
+# help | /admin/support | Help tickets | A person reads each one.
+- Write in a few words what it is about, and then what you did and what you saw.
+- Add a photo of the page, if it helps.
+- You get a message when we answer. Write back on the same page.
+! Never send us your password or PIN. We do not ask for it.
+? How long does it take? | We answer in the order they come. For a sick animal, call a vet first.

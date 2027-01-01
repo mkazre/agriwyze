@@ -145,7 +145,7 @@ class Access
         [$known, $needs] = Catalog::forRequest($request);
         $state = $this->state();
         // Paying and asking us for help stay open whatever the state.
-        $open = $request->is('admin/billing*', 'admin/support*', 'api/v1/support*', 'logout', 'api/v1/logout', 'admin/journey', 'api/v1/journey', 'admin/farms*', 'api/v1/farms', 'admin/notifications', 'admin/bell/*');
+        $open = $request->is('admin/billing*', 'admin/lessons*', 'admin/guide*', 'admin/support*', 'api/v1/support*', 'logout', 'api/v1/logout', 'admin/journey', 'api/v1/journey', 'admin/farms*', 'api/v1/farms', 'admin/notifications', 'admin/bell/*');
         if ($state === 'suspended' && ! $open) {
             throw new Locked(null, 'suspended', 'This account is paused. '.($this->subscription()->suspended_reason ?: 'Please contact us.'));
         }
